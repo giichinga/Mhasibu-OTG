@@ -16,7 +16,7 @@ export function Card(props: {
   const t = useTheme();
   const base: ViewStyle = {
     backgroundColor: t.card,
-    borderRadius: 24,
+    borderRadius: 15,
     padding: space.lg,
     marginBottom: space.md,
   };
