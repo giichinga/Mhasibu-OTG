@@ -119,7 +119,6 @@ function Tools() {
 }
 
 export function SettingsScreen({go, back}: {go: Go; back: () => void}) {
-  const t = useTheme();
   const [query, setQuery] = useState('');
   const results = query.trim() ? searchSettings(query) : [];
   return (

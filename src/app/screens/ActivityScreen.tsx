@@ -4,7 +4,7 @@ import type { Transaction } from '../../core/ledger/types';
 import { useEngine, useEngineVersion } from '../engineContext';
 import { CategoryPicker } from '../ui/CategoryPicker';
 import { Header, SearchInput, T } from '../ui/kit';
-import { space, useTheme } from '../ui/theme';
+import { space } from '../ui/theme';
 import { TransactionRow } from '../ui/TransactionRow';
 
 function matches(tx: Transaction, query: string): boolean {
@@ -15,7 +15,6 @@ function matches(tx: Transaction, query: string): boolean {
 export function ActivityScreen({ back }: { back: () => void }) {
   const engine = useEngine();
   useEngineVersion();
-  const t = useTheme();
   const [query, setQuery] = useState('');
   const [target, setTarget] = useState<Transaction | null>(null);
   const money = engine.dashboard().money;
