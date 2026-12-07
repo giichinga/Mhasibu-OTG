@@ -7,7 +7,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {colorFor} from '../../core/dashboard/colors';
+import {colorFor, ringCategoryColor} from '../../core/dashboard/colors';
 import type {Alert} from '../../core/dashboard/alerts';
 import {
   customDateRange,
@@ -28,7 +28,7 @@ import {Icon, type IconName} from '../ui/icons';
 import {Button, Card, Chip, T} from '../ui/kit';
 import {MoreMenu} from '../ui/MoreMenu';
 import {Ring} from '../ui/Ring';
-import {space, useTheme} from '../ui/theme';
+import {getPaletteAccent, space, useTheme} from '../ui/theme';
 import {TransactionRow} from '../ui/TransactionRow';
 
 type Tab = 'expense' | 'earn';
@@ -427,9 +427,10 @@ function LegendRow(props: {
   slice: Slice;
   top: number;
   money: (n: number) => string;
+  getCategoryColor: (category: string) => string;
 }) {
   const t = useTheme();
-  const color = colorFor(props.slice.category);
+  const color = props.getCategoryColor(props.slice.category);
   const fill = Math.max(4, (props.slice.share / props.top) * 100);
   return (
     <View
@@ -472,10 +473,20 @@ function Breakdown(props: {
   onSlicePress: (slice: Slice) => void;
 }) {
   const {data, tab} = props;
+  const settings = useSettings();
+  const t = useTheme();
   const slices =
     tab === 'expense' ? data.summary.ring : data.summary.incomeRing;
   const total = tab === 'expense' ? data.summary.spent : data.summary.received;
   const top = Math.max(0.0001, ...slices.map(s => s.share));
+  const accent = getPaletteAccent(settings['display.palette'], t.dark);
+  const getCategoryColor = (category: string) =>
+    ringCategoryColor(
+      category,
+      settings['display.ringFollowsPalette'],
+      accent,
+      t.dark,
+    );
   return (
     <>
       <Ring
@@ -483,11 +494,18 @@ function Breakdown(props: {
         size={230}
         value={data.money(total)}
         caption={tab === 'expense' ? 'Money out' : 'Money in'}
+        getCategoryColor={getCategoryColor}
         onSlicePress={props.onSlicePress}
       />
       <View style={{marginTop: space.xl}}>
         {slices.map(s => (
-          <LegendRow key={s.category} slice={s} top={top} money={data.money} />
+          <LegendRow
+            key={s.category}
+            slice={s}
+            top={top}
+            money={data.money}
+            getCategoryColor={getCategoryColor}
+          />
         ))}
       </View>
     </>

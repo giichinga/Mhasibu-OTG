@@ -17,10 +17,14 @@ interface Arc {
   offset: number;
 }
 
-export function buildArcs(slices: readonly Slice[], circumference: number): Arc[] {
+export function buildArcs(
+  slices: readonly Slice[],
+  circumference: number,
+  getCategoryColor: (category: string) => string = colorFor,
+): Arc[] {
   let used = 0;
   return slices.map((s) => {
-    const arc = { key: s.category, slice: s, color: colorFor(s.category), length: Math.max(0, s.share * circumference - GAP), offset: used };
+    const arc = { key: s.category, slice: s, color: getCategoryColor(s.category), length: Math.max(0, s.share * circumference - GAP), offset: used };
     used += s.share * circumference;
     return arc;
   });
@@ -31,6 +35,7 @@ export function Ring(props: {
   size: number;
   value: string;
   caption: string;
+  getCategoryColor?: (category: string) => string;
   onSlicePress?: (slice: Slice) => void;
 }) {
   const t = useTheme();
@@ -41,7 +46,7 @@ export function Ring(props: {
     <View style={{ width: props.size, height: props.size, alignSelf: 'center', justifyContent: 'center', alignItems: 'center' }}>
       <Svg width={props.size} height={props.size}>
         <Circle cx={mid} cy={mid} r={radius} stroke={t.faint} strokeWidth={STROKE} fill="none" />
-        {buildArcs(props.slices, circumference).map((a) => (
+        {buildArcs(props.slices, circumference, props.getCategoryColor).map((a) => (
           <Circle
             key={a.key} cx={mid} cy={mid} r={radius} stroke={a.color} strokeWidth={STROKE} fill="none"
             strokeDasharray={`${a.length} ${circumference - a.length}`} strokeDashoffset={-a.offset}

@@ -7,7 +7,7 @@ export interface Theme {
   card: string;
   text: string;
   sub: string;
-  faint: string; // inactive tab text, empty bar tracks
+  faint: string;
   accent: string;
   border: string;
   warn: string;
@@ -18,40 +18,29 @@ export interface Theme {
   shadow: ViewStyle;
 }
 
-const SOFT_SHADOW: ViewStyle = {
-  shadowColor: '#7C8DB5',
-  shadowOpacity: 0.2,
-  shadowRadius: 16,
-  shadowOffset: {width: 0, height: 8},
-  elevation: 6,
+type Palette = {
+  light: Theme;
+  dark: Theme;
 };
 
-const LIGHT: Theme = {
-  dark: false,
-  bg: '#EEF3FA',
-  card: '#FFFFFF',
-  text: '#26334D',
-  sub: '#8C97AB',
-  faint: '#DCE3F0',
-  accent: '#5B7FE8',
-  border: '#E3E9F3',
-  warn: '#E08A00',
-  danger: '#E5484D',
-  good: '#2FA37C',
-  expense: '#F5BE1E',
-  earn: '#6C8EEE',
-  shadow: SOFT_SHADOW,
-};
+const createTheme = (
+  colors: Omit<Theme, 'dark' | 'shadow'>,
+  dark: boolean,
+): Theme => ({
+  ...colors,
+  dark,
+  shadow: {},
+});
 
-const DARK: Theme = {
+const AMOLED: Theme = {
   dark: true,
   bg: '#000000',
-  card: '#202020',
-  text: '#F2F2F2',
-  sub: '#9AA0A6',
-  faint: '#33413D',
-  accent: '#9AD1C2',
-  border: '#33413D',
+  card: '#000000',
+  text: '#FFFFFF',
+  sub: '#A0A0A0',
+  faint: '#202020',
+  accent: '#FFFFFF',
+  border: '#262626',
   warn: '#F4A261',
   danger: '#E76F51',
   good: '#7FD1AE',
@@ -60,11 +49,308 @@ const DARK: Theme = {
   shadow: {},
 };
 
-export const space = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24};
+export const THEMES = {
+  default: {
+    light: createTheme(
+      {
+        bg: '#EEF3FA',
+        card: '#FFFFFF',
+        text: '#26334D',
+        sub: '#8C97AB',
+        faint: '#DCE3F0',
+        accent: '#5B7FE8',
+        border: '#E3E9F3',
+        warn: '#E08A00',
+        danger: '#E5484D',
+        good: '#2FA37C',
+        expense: '#F5BE1E',
+        earn: '#6C8EEE',
+      },
+      false,
+    ),
+
+    dark: createTheme(
+      {
+        bg: '#000000',
+        card: '#202020',
+        text: '#F2F2F2',
+        sub: '#9AA0A6',
+        faint: '#33413D',
+        accent: '#9AD1C2',
+        border: '#33413D',
+        warn: '#F4A261',
+        danger: '#E76F51',
+        good: '#7FD1AE',
+        expense: '#F5BE1E',
+        earn: '#7FA2FF',
+      },
+      true,
+    ),
+  },
+
+  forest: {
+    light: createTheme(
+      {
+        bg: '#EDF4ED',
+        card: '#FFFFFF',
+        text: '#243D30',
+        sub: '#819889',
+        faint: '#D5E4D8',
+        accent: '#47865D',
+        border: '#D9E6DC',
+        warn: '#C58B36',
+        danger: '#D65C57',
+        good: '#36865B',
+        expense: '#D8AE45',
+        earn: '#65A982',
+      },
+      false,
+    ),
+
+    dark: createTheme(
+      {
+        bg: '#101C16',
+        card: '#1B2B21',
+        text: '#E5F0E7',
+        sub: '#9BAFA0',
+        faint: '#35483B',
+        accent: '#83C99A',
+        border: '#304538',
+        warn: '#E4B66B',
+        danger: '#EF8178',
+        good: '#83D6A0',
+        expense: '#E7C36C',
+        earn: '#80BDA0',
+      },
+      true,
+    ),
+  },
+
+  earth: {
+    light: createTheme(
+      {
+        bg: '#F5EFE7',
+        card: '#FFFCF7',
+        text: '#49372D',
+        sub: '#A18C7D',
+        faint: '#E8DCCE',
+        accent: '#A66F4F',
+        border: '#E8DCCF',
+        warn: '#C58A39',
+        danger: '#CC6257',
+        good: '#718B63',
+        expense: '#D6A64C',
+        earn: '#B78666',
+      },
+      false,
+    ),
+
+    dark: createTheme(
+      {
+        bg: '#211A16',
+        card: '#30251F',
+        text: '#F2E7DC',
+        sub: '#B7A394',
+        faint: '#514034',
+        accent: '#D5A17E',
+        border: '#49382D',
+        warn: '#E4B66B',
+        danger: '#E27D70',
+        good: '#A0BD85',
+        expense: '#E5BD68',
+        earn: '#D2A084',
+      },
+      true,
+    ),
+  },
+
+  ocean: {
+    light: createTheme(
+      {
+        bg: '#EAF3F8',
+        card: '#FFFFFF',
+        text: '#253C50',
+        sub: '#849BAB',
+        faint: '#D5E4EE',
+        accent: '#3688B5',
+        border: '#D9E6EF',
+        warn: '#D69A42',
+        danger: '#D95D68',
+        good: '#39A18A',
+        expense: '#E5B94E',
+        earn: '#579DD5',
+      },
+      false,
+    ),
+
+    dark: createTheme(
+      {
+        bg: '#101D2A',
+        card: '#1B2C3C',
+        text: '#E6F1FA',
+        sub: '#96AFC1',
+        faint: '#344B5E',
+        accent: '#71BCE4',
+        border: '#30485C',
+        warn: '#E8B46A',
+        danger: '#EF7D84',
+        good: '#77CEB1',
+        expense: '#EAC76B',
+        earn: '#80B9F1',
+      },
+      true,
+    ),
+  },
+
+  blossom: {
+    light: createTheme(
+      {
+        bg: '#FAEFF4',
+        card: '#FFFFFF',
+        text: '#4C3040',
+        sub: '#A58A99',
+        faint: '#EEDCE6',
+        accent: '#D477A0',
+        border: '#EEDDE6',
+        warn: '#D69A50',
+        danger: '#D65D70',
+        good: '#72A88A',
+        expense: '#E8B85B',
+        earn: '#C58BBE',
+      },
+      false,
+    ),
+
+    dark: createTheme(
+      {
+        bg: '#241722',
+        card: '#352331',
+        text: '#F6E8F0',
+        sub: '#BDA1B3',
+        faint: '#51394B',
+        accent: '#E6A0C1',
+        border: '#503748',
+        warn: '#E8B56D',
+        danger: '#F08091',
+        good: '#8CC9A3',
+        expense: '#EAC477',
+        earn: '#D2A3D5',
+      },
+      true,
+    ),
+  },
+
+  lavender: {
+    light: createTheme(
+      {
+        bg: '#F1EFF9',
+        card: '#FFFFFF',
+        text: '#38334F',
+        sub: '#938DAF',
+        faint: '#DFDCEF',
+        accent: '#8876C8',
+        border: '#E3E0F0',
+        warn: '#D49A4E',
+        danger: '#D96373',
+        good: '#70A58D',
+        expense: '#E4BB55',
+        earn: '#A18BDF',
+      },
+      false,
+    ),
+
+    dark: createTheme(
+      {
+        bg: '#191729',
+        card: '#27243A',
+        text: '#EEEAFB',
+        sub: '#AAA4C2',
+        faint: '#403B5B',
+        accent: '#B5A5F1',
+        border: '#3B3656',
+        warn: '#E7B66C',
+        danger: '#F08091',
+        good: '#8CC9A3',
+        expense: '#EAC477',
+        earn: '#B6A5F0',
+      },
+      true,
+    ),
+  },
+
+  sunset: {
+    light: createTheme(
+      {
+        bg: '#FFF2E9',
+        card: '#FFFFFF',
+        text: '#51382F',
+        sub: '#AB8D7F',
+        faint: '#F1DED2',
+        accent: '#E18B68',
+        border: '#F0DED3',
+        warn: '#D99B38',
+        danger: '#D65E55',
+        good: '#79A47A',
+        expense: '#E8B84D',
+        earn: '#E99B7C',
+      },
+      false,
+    ),
+
+    dark: createTheme(
+      {
+        bg: '#261A19',
+        card: '#382523',
+        text: '#F9EAE3',
+        sub: '#BCA098',
+        faint: '#533A35',
+        accent: '#F0A17D',
+        border: '#543B35',
+        warn: '#E9B866',
+        danger: '#F17E70',
+        good: '#96C28F',
+        expense: '#EAC46C',
+        earn: '#EAA184',
+      },
+      true,
+    ),
+  },
+} satisfies Record<string, Palette>;
+
+export const THEME_OPTIONS = [
+  {id: 'default', label: 'Default', description: 'Classic blue'},
+  {id: 'forest', label: 'Forest', description: 'Natural greens'},
+  {id: 'earth', label: 'Earth', description: 'Warm browns'},
+  {id: 'ocean', label: 'Ocean', description: 'Cool blues'},
+  {id: 'blossom', label: 'Blossom', description: 'Soft pinks'},
+  {id: 'lavender', label: 'Lavender', description: 'Muted purples'},
+  {id: 'sunset', label: 'Sunset', description: 'Warm peach'},
+];
+
+export const space = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+};
+
+function getPalette(name: string): Palette {
+  return THEMES[name as keyof typeof THEMES] ?? THEMES.default;
+}
+
+export function getPaletteAccent(name: string, dark: boolean): string {
+  const palette = getPalette(name);
+  return dark ? palette.dark.accent : palette.light.accent;
+}
 
 export function useTheme(): Theme {
-  const choice = useSettings()['display.theme'];
+  const settings = useSettings();
+  const choice = settings['display.theme'];
   const system = useColorScheme();
-  const dark = choice === 'system' ? system === 'dark' : choice === 'dark';
-  return dark ? DARK : LIGHT;
+  if (choice === 'amoled') return AMOLED;
+  const dark =
+    choice === 'dark' || (choice === 'system' && system === 'dark');
+  const selectedPalette = getPalette(settings['display.palette']);
+  return dark ? selectedPalette.dark : selectedPalette.light;
 }

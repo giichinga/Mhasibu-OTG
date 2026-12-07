@@ -30,3 +30,33 @@ function hash(text: string): number {
 export function colorFor(category: string): string {
   return KNOWN[category] ?? PALETTE[hash(category) % PALETTE.length] ?? '#8D99AE';
 }
+
+export function paletteColorFor(
+  category: string,
+  accent: string,
+  dark: boolean,
+): string {
+  const amounts = dark
+    ? [0.18, 0.28, 0.38, 0.48, 0.58, 0.68, 0.78]
+    : [0.58, 0.48, 0.38, 0.28, 0.18, 0.08, 0];
+  const amount = amounts[hash(category) % amounts.length] ?? 0;
+  const target = dark ? 255 : 0;
+  const channels = [1, 3, 5].map(index => {
+    const channel = Number.parseInt(accent.slice(index, index + 2), 16);
+    return Math.round(channel + (target - channel) * amount)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}
+
+export function ringCategoryColor(
+  category: string,
+  followPalette: boolean,
+  accent: string,
+  dark: boolean,
+): string {
+  return followPalette
+    ? paletteColorFor(category, accent, dark)
+    : colorFor(category);
+}

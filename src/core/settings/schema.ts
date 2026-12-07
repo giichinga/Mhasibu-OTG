@@ -64,15 +64,40 @@ export const SCHEMA = [
   // ---------------------------------------------------------------- display
   choice('display.theme', {
     section: 'display',
-    label: 'Theme',
-    description: 'Colour scheme of the app.',
+    label: 'Colour mode',
+    description: 'Choose light, dark, system or AMOLED black appearance.',
     default: 'light',
     options: [
       {value: 'light', label: 'Light'},
       {value: 'dark', label: 'Dark'},
       {value: 'system', label: 'Follow system'},
+      {value: 'amoled', label: 'AMOLED black'},
     ],
     keywords: ['dark mode', 'colour'],
+  }),
+  choice('display.palette', {
+    section: 'display',
+    label: 'Colour palette',
+    description: 'Choose app colours. This is ignored in AMOLED black mode.',
+    default: 'default',
+    options: [
+      {value: 'default', label: 'Default'},
+      {value: 'forest', label: 'Forest'},
+      {value: 'earth', label: 'Earth'},
+      {value: 'ocean', label: 'Ocean'},
+      {value: 'blossom', label: 'Blossom'},
+      {value: 'lavender', label: 'Lavender'},
+      {value: 'sunset', label: 'Sunset'},
+    ],
+    keywords: ['palette', 'colour', 'colors', 'appearance'],
+  }),
+  bool('display.ringFollowsPalette', {
+    section: 'display',
+    label: 'Ring follows palette',
+    description:
+      'Use shades of the selected colour palette for ring categories.',
+    default: false,
+    keywords: ['ring', 'chart', 'category colours'],
   }),
   num('display.ringMaxSlices', {
     section: 'display',

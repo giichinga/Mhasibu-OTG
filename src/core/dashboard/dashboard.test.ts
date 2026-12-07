@@ -3,7 +3,7 @@ import { DEFAULTS } from '../settings/store';
 import type { SettingValues } from '../settings/types';
 import { buildAlerts } from './alerts';
 import { budgetLines, levelFor } from './budget';
-import { colorFor } from './colors';
+import { colorFor, paletteColorFor, ringCategoryColor } from './colors';
 import { formatMoney } from './format';
 import { customDateRange, periodRange } from './period';
 import { FEES, summarize, summaryConfig, toSlices, transactionsForSlice } from './summary';
@@ -186,5 +186,19 @@ describe('colorFor', () => {
     expect(colorFor('Savings')).toBe('#34CFD4');
     expect(colorFor('Barber')).toBe(colorFor('Barber'));
     expect(colorFor('Barber')).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+
+  it('uses stable selected-palette shades for ring categories when enabled', () => {
+    const lightShade = paletteColorFor('Barber', '#5B7FE8', false);
+    expect(lightShade).toMatch(/^#[0-9A-F]{6}$/i);
+    expect(lightShade).toBe(paletteColorFor('Barber', '#5B7FE8', false));
+    expect(paletteColorFor('Barber', '#D477A0', false)).not.toBe(lightShade);
+    expect(paletteColorFor('Barber', '#5B7FE8', true)).not.toBe(lightShade);
+    expect(ringCategoryColor('Savings', false, '#5B7FE8', false)).toBe(
+      colorFor('Savings'),
+    );
+    expect(ringCategoryColor('Savings', true, '#5B7FE8', false)).toBe(
+      paletteColorFor('Savings', '#5B7FE8', false),
+    );
   });
 });

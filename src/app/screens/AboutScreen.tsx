@@ -25,25 +25,24 @@ export function AboutScreen({back}: {back: () => void}) {
       <Header title="About" onBack={back} />
       <Card>
         <T bold size={18}>
-          Mhasibu
+          Mhasibu On The Go
         </T>
         <T sub size={13} style={{marginTop: space.xs}}>
-          Your personal finance companion
+          Your personal finance analyzer
         </T>
-        <AboutDetail label="Publisher" value="giichinga" />
-        <AboutDetail label="GitHub" value="github.com/giichinga" />
+        <AboutDetail label="My name is" value="Tonny" />
+        <AboutDetail label="Find me on GitHub" value="github.com/giichinga" />
+        <AboutDetail label="Talk to me" value="antonnygichinga97@gmail.com" />
       </Card>
       <Card>
         <T bold style={{marginBottom: space.sm}}>
           Buy me a coffee
         </T>
         <T sub size={13} style={{marginBottom: space.md}}>
-          Support the app with M-Pesa.
+          This app is free and serves you no ads. Your support makes such
+          possible.
         </T>
-        <Button
-          title="Copy M-Pesa number: 0703398787"
-          onPress={copyMpesaNumber}
-        />
+        <Button title="0703398787" onPress={copyMpesaNumber} />
       </Card>
     </ScrollView>
   );

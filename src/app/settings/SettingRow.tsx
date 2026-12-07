@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { describeValue, type SettingDef } from '../../core/settings';
 import { useEngine, useSettings } from '../engineContext';
 import { Card, T } from '../ui/kit';
-import { useTheme } from '../ui/theme';
+import { space, useTheme } from '../ui/theme';
 import { AmountsEditor, BooleanEditor, ChoiceEditor, ListEditor, NumberEditor, TextEditor, type EditorProps } from './editors';
 
 type Editor = React.ComponentType<EditorProps<SettingDef['kind']>>;
@@ -51,24 +51,119 @@ function Expanded({ def, value, commit }: RowProps) {
 }
 
 /** One generic row for every setting. Tap to edit; "Reset" appears only when you changed it. */
-export function SettingRow({ def, section }: { def: SettingDef; section?: string }) {
+function RowHeading({
+  def,
+  section,
+  summary,
+  compact,
+}: {
+  def: SettingDef;
+  section?: string;
+  summary: string;
+  compact: boolean;
+}) {
+  return (
+    <View style={{flex: 1}}>
+      <T bold={!compact} size={compact ? 14 : undefined}>
+        {def.label}
+      </T>
+      <T sub size={compact ? 11 : 12}>
+        {section ? `${section} \u00B7 ${summary}` : summary}
+      </T>
+    </View>
+  );
+}
+
+function RowToggle({def, value, commit}: RowProps) {
+  if (def.kind !== 'boolean') return null;
+  const Edit = EDITORS[def.kind];
+  return <Edit def={def} value={value} commit={commit} />;
+}
+
+function RowDetails({
+  open,
+  error,
+  def,
+  value,
+  commit,
+  color,
+}: RowProps & {open: boolean; error: string | null; color: string}) {
+  return (
+    <>
+      {open ? <Expanded def={def} value={value} commit={commit} /> : null}
+      {error ? <T style={{color, marginTop: 8}}>{error}</T> : null}
+    </>
+  );
+}
+
+function CompactRow({
+  children,
+  last,
+  borderColor,
+}: {
+  children: React.ReactNode;
+  last: boolean;
+  borderColor: string;
+}) {
+  return (
+    <View
+      style={{
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: borderColor,
+      }}>
+      {children}
+    </View>
+  );
+}
+
+export function SettingRow({
+  def,
+  section,
+  compact = false,
+  last = false,
+}: {
+  def: SettingDef;
+  section?: string;
+  compact?: boolean;
+  last?: boolean;
+}) {
   const t = useTheme();
   const value = useSettings()[def.key] as unknown;
   const [open, setOpen] = useState(false);
   const { commit, error } = useCommit(def);
-  const Edit = EDITORS[def.kind];
   const summary = describeValue(def, value);
-  return (
-    <Card>
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <T bold>{def.label}</T>
-          <T sub size={12}>{section ? `${section} \u00B7 ${summary}` : summary}</T>
-        </View>
-        {def.kind === 'boolean' ? <Edit def={def} value={value} commit={commit} /> : null}
+  const content = (
+    <>
+      <Pressable
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        style={{flexDirection: 'row', alignItems: 'center'}}>
+        <RowHeading
+          def={def}
+          section={section}
+          summary={summary}
+          compact={compact}
+        />
+        <RowToggle def={def} value={value} commit={commit} />
       </Pressable>
-      {open ? <Expanded def={def} value={value} commit={commit} /> : null}
-      {error ? <T style={{ color: t.danger, marginTop: 8 }}>{error}</T> : null}
-    </Card>
+      <RowDetails
+        open={open}
+        error={error}
+        def={def}
+        value={value}
+        commit={commit}
+        color={t.danger}
+      />
+    </>
   );
+  if (compact) {
+    return (
+      <CompactRow last={last} borderColor={t.border}>
+        {content}
+      </CompactRow>
+    );
+  }
+  return <Card>{content}</Card>;
 }

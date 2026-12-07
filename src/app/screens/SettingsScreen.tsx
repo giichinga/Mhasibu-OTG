@@ -10,10 +10,13 @@ import {space, useTheme} from '../ui/theme';
 
 const SECTION_PRESENTATION: Record<
   SectionId,
-  {icon: IconName; color: 'accent' | 'earn' | 'good' | 'warn' | 'danger' | 'expense'}
+  {
+    icon: IconName;
+    color: 'accent' | 'earn' | 'good' | 'warn' | 'danger' | 'expense';
+  }
 > = {
   general: {icon: 'settings', color: 'accent'},
-  display: {icon: 'settings', color: 'earn'},
+  display: {icon: 'sun', color: 'earn'},
   privacy: {icon: 'rules', color: 'good'},
   import: {icon: 'mail', color: 'warn'},
   counting: {icon: 'report', color: 'expense'},
@@ -31,13 +34,13 @@ function SectionIconBadge({icon, color}: {icon: IconName; color: string}) {
       style={{
         width: 40,
         height: 40,
-        borderRadius: 20,
+        borderRadius: 17,
         backgroundColor: color,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: space.md,
       }}>
-      <Icon name={icon} color={t.card} size={19} />
+      <Icon name={icon} color={t.card} size={17} />
     </View>
   );
 }
@@ -63,7 +66,9 @@ function CategoryCard({
           <SectionIconBadge icon={icon} color={color} />
           <View style={{flex: 1}}>
             <T bold>{title}</T>
-            <T sub size={12}>{blurb}</T>
+            <T sub size={12}>
+              {blurb}
+            </T>
           </View>
           <Icon name="forward" color={t.sub} size={19} />
         </View>
@@ -72,7 +77,7 @@ function CategoryCard({
   );
 }
 
-function SettingsCategories({go}: {go: Go}) {
+function SettingsSections({go}: {go: Go}) {
   const engine = useEngine();
   useSettings();
   const t = useTheme();
@@ -94,9 +99,14 @@ function SettingsCategories({go}: {go: Go}) {
       />
     );
   });
+  return <>{sections}</>;
+}
+
+function SettingsCategories({go}: {go: Go}) {
+  const t = useTheme();
   return (
     <>
-      {sections}
+      <SettingsSections go={go} />
       <CategoryCard
         title="Tools"
         blurb="Export, import and reset settings"
