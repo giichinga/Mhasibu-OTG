@@ -4,7 +4,7 @@ import {SECTIONS, searchSettings, type SectionId} from '../../core/settings';
 import type {Go} from '../nav';
 import {useEngine, useSettings} from '../engineContext';
 import {SettingRow} from '../settings/SettingRow';
-import {Button, Card, Header, T} from '../ui/kit';
+import {Button, Card, Header, SearchInput, T} from '../ui/kit';
 import {space, useTheme} from '../ui/theme';
 import {Pressable} from 'react-native';
 
@@ -127,19 +127,10 @@ export function SettingsScreen({go, back}: {go: Go; back: () => void}) {
       contentContainerStyle={{padding: space.lg}}
       keyboardShouldPersistTaps="handled">
       <Header title="Settings" onBack={back} />
-      <TextInput
+      <SearchInput
         value={query}
         onChangeText={setQuery}
         placeholder="Search settings (try: payday, fuliza, hide)"
-        placeholderTextColor={t.sub}
-        style={{
-          color: t.text,
-          backgroundColor: t.card,
-          borderRadius: 999,
-          paddingHorizontal: space.lg,
-          paddingVertical: space.md,
-          marginBottom: space.md,
-        }}
       />
       {query.trim() ? (
         results.map(d => (

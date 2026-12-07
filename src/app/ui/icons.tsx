@@ -8,6 +8,7 @@ export type IconName =
   | 'more'
   | 'chevron'
   | 'back'
+  | 'search'
   | 'refresh'
   | 'settings'
   | 'rules'
@@ -41,6 +42,12 @@ const SHAPES: Record<IconName, (c: string) => React.ReactNode> = {
     <>
       <Path d="M19 12H5" stroke={c} {...STROKE} />
       <Path d="M12 19l-7-7 7-7" stroke={c} {...STROKE} />
+    </>
+  ),
+  search: c => (
+    <>
+      <Circle cx={10.5} cy={10.5} r={6.5} stroke={c} {...STROKE} />
+      <Path d="M15.5 15.5L21 21" stroke={c} {...STROKE} />
     </>
   ),
   settings: c => (

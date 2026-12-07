@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Pressable,
   Text,
+  TextInput,
   View,
   type StyleProp,
   type TextStyle,
@@ -121,6 +122,44 @@ export function Header(props: {title: string; onBack?: () => void}) {
       <T size={30} bold>
         {props.title}
       </T>
+    </View>
+  );
+}
+
+export function SearchInput(props: {
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder: string;
+}) {
+  const t = useTheme();
+  return (
+    <View style={{marginBottom: space.md}}>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: space.lg,
+          top: 0,
+          bottom: 0,
+          justifyContent: 'center',
+          zIndex: 1,
+        }}>
+        <Icon name="search" color={t.sub} size={20} />
+      </View>
+      <TextInput
+        value={props.value}
+        onChangeText={props.onChangeText}
+        placeholder={props.placeholder}
+        placeholderTextColor={t.sub}
+        style={{
+          color: t.text,
+          backgroundColor: t.card,
+          borderRadius: 999,
+          paddingLeft: space.lg + 28,
+          paddingRight: space.lg,
+          paddingVertical: space.md,
+        }}
+      />
     </View>
   );
 }

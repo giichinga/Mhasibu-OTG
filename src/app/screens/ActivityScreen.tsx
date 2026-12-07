@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { FlatList, TextInput } from 'react-native';
+import { FlatList } from 'react-native';
 import type { Transaction } from '../../core/ledger/types';
 import { useEngine, useEngineVersion } from '../engineContext';
 import { CategoryPicker } from '../ui/CategoryPicker';
-import { Header, T } from '../ui/kit';
+import { Header, SearchInput, T } from '../ui/kit';
 import { space, useTheme } from '../ui/theme';
 import { TransactionRow } from '../ui/TransactionRow';
 
@@ -32,9 +32,10 @@ export function ActivityScreen({ back }: { back: () => void }) {
         ListHeaderComponent={
           <>
             <Header title="Activity" onBack={back} />
-            <TextInput
-              value={query} onChangeText={setQuery} placeholder="Search name, category or amount" placeholderTextColor={t.sub}
-              style={{ color: t.text, backgroundColor: t.card, borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: space.md, marginBottom: space.md }}
+            <SearchInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search name, category or amount"
             />
             <T sub size={12} style={{ marginBottom: space.sm }}>Tap a payment to choose its category. Every payment to that name follows.</T>
           </>
