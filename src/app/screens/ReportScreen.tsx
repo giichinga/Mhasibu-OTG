@@ -418,10 +418,7 @@ export function ReportScreen({go}: {go: Go}) {
       <Tabs value={tab} onChange={setTab} />
       <Breakdown data={data} tab={tab} />
       <View style={{height: space.xl}} />
-      {data.alerts.map(a => (
-        <AlertCard key={a.id} alert={a} />
-      ))}
-      <LabelNudge go={go} />
+
       <T bold size={18} style={{marginVertical: space.sm}}>
         Recent
       </T>
@@ -430,6 +427,11 @@ export function ReportScreen({go}: {go: Go}) {
           <TransactionRow key={tx.id} tx={tx} money={data.money} />
         ))}
       </Card>
+      {data.alerts.map(a => (
+        <AlertCard key={a.id} alert={a} />
+      ))}
+      <LabelNudge go={go} />
+
       <PeriodMenu
         visible={menu === 'period'}
         value={period}

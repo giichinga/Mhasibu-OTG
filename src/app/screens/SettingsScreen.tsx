@@ -129,7 +129,7 @@ export function SettingsScreen({go, back}: {go: Go; back: () => void}) {
       <SearchInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Search settings (try: payday, fuliza, hide)"
+        placeholder="Search settings"
       />
       {query.trim() ? (
         results.map(d => (
