@@ -1,64 +1,160 @@
 import React, {useMemo, useState} from 'react';
-import {Modal, Pressable, RefreshControl, ScrollView, View} from 'react-native';
+import {Modal, Pressable, RefreshControl, ScrollView, TextInput, View} from 'react-native';
 import {colorFor} from '../../core/dashboard/colors';
 import type {Alert} from '../../core/dashboard/alerts';
-import type {Period} from '../../core/dashboard/period';
+import {customDateRange, type Period, type Range} from '../../core/dashboard/period';
 import type {Slice} from '../../core/dashboard/summary';
 import type {Dashboard} from '../../core/engine';
 import type {SyncReport} from '../../core/import/sync';
 import {useEngine, useEngineVersion, useSettings} from '../engineContext';
 import type {Go} from '../nav';
 import {Icon, type IconName} from '../ui/icons';
-import {Card, Chip, T} from '../ui/kit';
+import {Button, Card, Chip, T} from '../ui/kit';
 import {MoreMenu} from '../ui/MoreMenu';
 import {Ring} from '../ui/Ring';
 import {space, useTheme} from '../ui/theme';
 import {TransactionRow} from '../ui/TransactionRow';
 
 type Tab = 'expense' | 'earn';
+type ReportPeriod = Period | 'custom';
 
-const PERIODS: {id: Period; label: string}[] = [
+const PERIODS: {id: ReportPeriod; label: string}[] = [
   {id: 'today', label: 'Today'},
+  {id: 'yesterday', label: 'Yesterday'},
   {id: 'week', label: 'This week'},
+  {id: 'lastWeek', label: 'Last week'},
   {id: 'month', label: 'This month'},
+  {id: 'lastMonth', label: 'Last month'},
+  {id: 'lastYear', label: 'Last year'},
+  {id: 'custom', label: 'Custom'},
 ];
 
+function dateInput(ms: number): string {
+  const date = new Date(ms);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 // ------------------------------------------------------------------ header
-function PeriodMenu(props: {
-  visible: boolean;
-  value: Period;
+function PeriodChoices(props: {
+  value: ReportPeriod;
   onPick: (p: Period) => void;
-  onClose: () => void;
+  onCustom: () => void;
+}) {
+  return (
+    <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
+      {PERIODS.map(p => (
+        <Chip
+          key={p.id}
+          label={p.label}
+          selected={p.id === props.value}
+          onPress={() => p.id === 'custom' ? props.onCustom() : props.onPick(p.id)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function DateInputField(props: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
 }) {
   const t = useTheme();
   return (
-    <Modal
-      visible={props.visible}
-      transparent
-      animationType="fade"
-      onRequestClose={props.onClose}>
+    <>
+      <T sub size={13}>{props.label}</T>
+      <TextInput
+        value={props.value}
+        onChangeText={props.onChangeText}
+        placeholder="YYYY-MM-DD"
+        placeholderTextColor={t.sub}
+        keyboardType="numbers-and-punctuation"
+        style={{color: t.text, borderColor: t.border, borderWidth: 1, borderRadius: 12, padding: space.md, marginVertical: space.sm}}
+      />
+    </>
+  );
+}
+
+function CustomRangeForm(props: {
+  visible: boolean;
+  initialRange: Range;
+  onApply: (range: Range) => void;
+}) {
+  const t = useTheme();
+  const [from, setFrom] = useState(dateInput(props.initialRange.from));
+  const [to, setTo] = useState(dateInput(props.initialRange.to - 1));
+  const [error, setError] = useState('');
+  const apply = () => {
+    const range = customDateRange(from, to);
+    if (!range) {
+      setError('Enter valid dates in YYYY-MM-DD format, with the start on or before the end.');
+      return;
+    }
+    props.onApply(range);
+  };
+  if (!props.visible) return null;
+  return (
+    <View style={{marginTop: space.sm}}>
+      <DateInputField label="Start date" value={from} onChangeText={value => {setFrom(value); setError('');}} />
+      <DateInputField label="End date" value={to} onChangeText={value => {setTo(value); setError('');}} />
+      {error ? <T size={12} style={{color: t.danger, marginBottom: space.sm}}>{error}</T> : null}
+      <Button title="Apply date range" onPress={apply} />
+    </View>
+  );
+}
+
+type PeriodMenuProps = {
+  visible: boolean;
+  value: ReportPeriod;
+  customRange: Range;
+  onPick: (p: Period) => void;
+  onCustomRange: (range: Range) => void;
+  onClose: () => void;
+};
+
+function PeriodMenuBody(props: Omit<PeriodMenuProps, 'visible'>) {
+  const t = useTheme();
+  const [customOpen, setCustomOpen] = useState(false);
+  return (
+    <View
+      style={[
+        {backgroundColor: t.card, borderRadius: 24, padding: space.lg},
+        t.shadow,
+      ]}>
+      <PeriodChoices
+        value={props.value}
+        onPick={period => {
+          setCustomOpen(false);
+          props.onPick(period);
+        }}
+        onCustom={() => setCustomOpen(true)}
+      />
+      <CustomRangeForm
+        visible={customOpen}
+        initialRange={props.customRange}
+        onApply={range => {
+          setCustomOpen(false);
+          props.onCustomRange(range);
+          props.onClose();
+        }}
+      />
+    </View>
+  );
+}
+
+function PeriodMenu(props: PeriodMenuProps) {
+  return (
+    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
       <Pressable
         onPress={props.onClose}
-        style={{
-          flex: 1,
-          backgroundColor: '#0006',
-          justifyContent: 'center',
-          padding: space.xl,
-        }}>
-        <View
-          style={[
-            {backgroundColor: t.card, borderRadius: 24, padding: space.lg},
-            t.shadow,
-          ]}>
-          {PERIODS.map(p => (
-            <Chip
-              key={p.id}
-              label={p.label}
-              selected={p.id === props.value}
-              onPress={() => props.onPick(p.id)}
-            />
-          ))}
-        </View>
+        style={{flex: 1, backgroundColor: '#0006', justifyContent: 'center', padding: space.xl}}>
+        <PeriodMenuBody
+          value={props.value}
+          customRange={props.customRange}
+          onPick={props.onPick}
+          onCustomRange={props.onCustomRange}
+          onClose={props.onClose}
+        />
       </Pressable>
     </Modal>
   );
@@ -216,14 +312,14 @@ function Compare({data}: {data: Dashboard}) {
   return (
     <View style={{marginTop: space.sm}}>
       <CompareBar
-        label="Expense"
+        label="Money out"
         value={spent}
         max={max}
         color={t.expense}
         money={data.money}
       />
       <CompareBar
-        label="Earn"
+        label="Money in"
         value={received}
         max={max}
         color={t.earn}
@@ -252,7 +348,7 @@ function Tabs(props: {value: Tab; onChange: (t: Tab) => void}) {
             accessibilityRole="tab"
             style={{marginRight: space.xl}}>
             <T bold size={14} style={{color: active ? t.text : t.faint}}>
-              {id === 'expense' ? 'Expense' : 'Earn'}
+              {id === 'expense' ? 'Money out' : 'Money in'}
             </T>
             <View
               style={{
@@ -316,14 +412,13 @@ function Breakdown({data, tab}: {data: Dashboard; tab: Tab}) {
     tab === 'expense' ? data.summary.ring : data.summary.incomeRing;
   const total = tab === 'expense' ? data.summary.spent : data.summary.received;
   const top = Math.max(0.0001, ...slices.map(s => s.share));
-  const count = slices.length;
   return (
     <>
       <Ring
         slices={slices}
         size={230}
         value={data.money(total)}
-        caption={`in ${count} categor${count === 1 ? 'y' : 'ies'}`}
+        caption={tab === 'expense' ? 'Money out' : 'Money in'}
       />
       <View style={{marginTop: space.xl}}>
         {slices.map(s => (
@@ -375,16 +470,20 @@ function statusText(report: SyncReport): string {
 export function ReportScreen({go}: {go: Go}) {
   const engine = useEngine();
   const version = useEngineVersion();
-  const [period, setPeriod] = useState<Period>(
-    useSettings()['general.defaultPeriod'],
+  const settings = useSettings();
+  const [period, setPeriod] = useState<ReportPeriod>(settings['general.defaultPeriod']);
+  const [customRange, setCustomRange] = useState<Range>(
+    () => engine.dashboard(settings['general.defaultPeriod']).summary.range,
   );
   const [tab, setTab] = useState<Tab>('expense');
   const [menu, setMenu] = useState<'period' | 'more' | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [note, setNote] = useState('');
   const data = useMemo(
-    () => engine.dashboard(period),
-    [engine, version, period],
+    () => period === 'custom'
+      ? engine.dashboardForRange(customRange)
+      : engine.dashboard(period),
+    [engine, version, period, customRange],
   );
   const refresh = async () => {
     setSyncing(true);
@@ -424,7 +523,12 @@ export function ReportScreen({go}: {go: Go}) {
       </T>
       <Card>
         {data.recent.map(tx => (
-          <TransactionRow key={tx.id} tx={tx} money={data.money} />
+          <TransactionRow
+            key={tx.id}
+            tx={tx}
+            money={data.money}
+            showFlow
+          />
         ))}
       </Card>
       {data.alerts.map(a => (
@@ -435,8 +539,14 @@ export function ReportScreen({go}: {go: Go}) {
       <PeriodMenu
         visible={menu === 'period'}
         value={period}
+        customRange={customRange}
         onPick={p => {
           setPeriod(p);
+          setMenu(null);
+        }}
+        onCustomRange={range => {
+          setCustomRange(range);
+          setPeriod('custom');
           setMenu(null);
         }}
         onClose={() => setMenu(null)}

@@ -5,7 +5,7 @@ import { buildAlerts } from './alerts';
 import { budgetLines, levelFor } from './budget';
 import { colorFor } from './colors';
 import { formatMoney } from './format';
-import { periodRange } from './period';
+import { customDateRange, periodRange } from './period';
 import { FEES, summarize, summaryConfig, toSlices } from './summary';
 
 const D = (m: number, d: number, h = 12) => new Date(2026, m - 1, d, h, 0).getTime();
@@ -36,6 +36,25 @@ describe('periodRange', () => {
     const r = periodRange('today', NOW, opts);
     expect(r).toMatchObject({ from: D(12, 5, 0), to: D(12, 6, 0), label: 'Today' });
   });
+  it('covers yesterday, previous week, previous month and previous year', () => {
+    expect(periodRange('yesterday', NOW, opts)).toMatchObject({ from: D(12, 4, 0), to: D(12, 5, 0), label: 'Yesterday' });
+    expect(periodRange('lastWeek', NOW, opts)).toMatchObject({ from: D(11, 23, 0), to: D(11, 30, 0), label: 'Last week' });
+    expect(periodRange('lastMonth', NOW, opts)).toMatchObject({ from: D(11, 1, 0), to: D(12, 1, 0), label: 'Last month' });
+    expect(periodRange('lastYear', NOW, opts)).toMatchObject({
+      from: new Date(2025, 0, 1).getTime(),
+      to: new Date(2026, 0, 1).getTime(),
+      label: 'Last year',
+    });
+  });
+  it('validates custom date ranges and includes the end date', () => {
+    const range = customDateRange('2026-02-28', '2026-03-01');
+    expect(range).toMatchObject({
+      from: new Date(2026, 1, 28).getTime(),
+      to: new Date(2026, 2, 2).getTime(),
+    });
+    expect(customDateRange('2026-02-29', '2026-03-01')).toBeNull();
+    expect(customDateRange('2026-03-02', '2026-03-01')).toBeNull();
+  });
   it('week respects the chosen first day', () => {
     expect(periodRange('week', NOW, opts).from).toBe(D(11, 30, 0)); // Monday
     expect(periodRange('week', NOW, { ...opts, weekStart: 'sunday' }).from).toBe(D(11, 29, 0));
@@ -61,30 +80,30 @@ describe('summarize', () => {
   ];
   const cfg = (o: Partial<SettingValues> = {}) => summaryConfig(values(o));
 
-  it('counts spending, deposits and payments inside the range only', () => {
+  it('counts savings as spending by default and includes deposits and payments inside the range only', () => {
     const s = summarize(txs, range, cfg());
-    expect(s.spent).toBe(197.5); // 100 + 50 + 40 + fees 7.5, savings excluded
-    expect(s.received).toBe(500); // savings withdrawal excluded too
-    expect(s.count).toBe(4);
+    expect(s.spent).toBe(397.5); // includes the 200 savings transfer
+    expect(s.received).toBe(750); // includes the 250 savings withdrawal
+    expect(s.count).toBe(6);
     expect(s.byCategory[FEES]).toBe(7.5);
   });
 
-  it('breaks deposits down by category for the Earn tab', () => {
-    const s = summarize(txs, range, cfg());
-    expect(s.incomeRing).toEqual([{ category: 'Upkeep (Dad)', amount: 500, share: 1 }]);
-    const withSavings = summarize(txs, range, cfg({ 'counting.savingsAsSpending': true }));
-    expect(withSavings.incomeRing.map((x) => x.category)).toEqual(['Upkeep (Dad)', 'Savings withdrawal']);
+  it('can exclude savings transfers and withdrawals from the totals', () => {
+    const s = summarize(txs, range, cfg({ 'counting.excludeSavingsFromSpending': true }));
+    expect(s.spent).toBe(197.5);
+    expect(s.received).toBe(500);
   });
 
-  it('can count savings as spending', () => {
-    const s = summarize(txs, range, cfg({ 'counting.savingsAsSpending': true }));
-    expect(s.spent).toBe(397.5);
-    expect(s.received).toBe(750);
+  it('breaks deposits down by category for the Money in tab', () => {
+    const s = summarize(txs, range, cfg());
+    expect(s.incomeRing.map((x) => x.category)).toEqual(['Upkeep (Dad)', 'Savings withdrawal']);
+    const withoutSavings = summarize(txs, range, cfg({ 'counting.excludeSavingsFromSpending': true }));
+    expect(withoutSavings.incomeRing.map((x) => x.category)).toEqual(['Upkeep (Dad)']);
   });
 
   it('can leave fees out and ignore whole categories', () => {
     const s = summarize(txs, range, cfg({ 'counting.feesAsSpending': false, 'counting.excludeCategories': ['brother'] }));
-    expect(s.spent).toBe(140);
+    expect(s.spent).toBe(340); // includes savings by default
     expect(s.byCategory.Brother).toBeUndefined();
   });
 

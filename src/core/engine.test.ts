@@ -118,6 +118,17 @@ describe('FinanceEngine end to end', () => {
     await engine.hideSeedRule('seed:out:contains:iford', false);
     expect(iford()?.category).toBe('Entertainment');
   });
+
+  it('can disable all starter rules at once', async () => {
+    const { engine } = await build(new FakeSms(inboxFromFixtures()));
+    await engine.sync();
+    await engine.hideAllSeedRules();
+    expect(await engine.effectiveRules()).toHaveLength(0);
+    expect(engine.transactions().find((t) => t.party === 'IFORD ENTERPRISES')).toMatchObject({
+      category: 'Bills',
+      provisional: true,
+    });
+  });
 });
 
 describe('FinanceEngine helpers for the UI', () => {

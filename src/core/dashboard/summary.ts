@@ -4,7 +4,7 @@ import type { SettingValues } from '../settings/types';
 import type { Range } from './period';
 
 export interface SummaryConfig {
-  savingsAsSpending: boolean;
+  excludeSavingsFromSpending: boolean;
   feesAsSpending: boolean;
   excluded: readonly string[];
   ringMaxSlices: number;
@@ -32,7 +32,7 @@ const SAVINGS_OUT = 'Savings withdrawal';
 
 export function summaryConfig(v: SettingValues): SummaryConfig {
   return {
-    savingsAsSpending: v['counting.savingsAsSpending'],
+    excludeSavingsFromSpending: v['counting.excludeSavingsFromSpending'],
     feesAsSpending: v['counting.feesAsSpending'],
     excluded: v['counting.excludeCategories'],
     ringMaxSlices: v['display.ringMaxSlices'],
@@ -48,11 +48,11 @@ function isSavingsLeg(tx: Transaction): boolean {
 }
 
 function countsAsSpend(tx: Transaction, cfg: SummaryConfig): boolean {
-  return SPEND_KINDS.has(tx.kind) && isAllowed(tx, cfg) && (cfg.savingsAsSpending || tx.category !== SAVINGS);
+  return SPEND_KINDS.has(tx.kind) && isAllowed(tx, cfg) && (!cfg.excludeSavingsFromSpending || tx.category !== SAVINGS);
 }
 
 function countsAsReceived(tx: Transaction, cfg: SummaryConfig): boolean {
-  return tx.kind === 'received' && isAllowed(tx, cfg) && (cfg.savingsAsSpending || !isSavingsLeg(tx));
+  return tx.kind === 'received' && isAllowed(tx, cfg) && (!cfg.excludeSavingsFromSpending || !isSavingsLeg(tx));
 }
 
 function sumBy(txs: readonly Transaction[]): Record<string, number> {

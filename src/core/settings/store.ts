@@ -5,6 +5,8 @@ import { validate } from './validate';
 import type { KeyValueStore } from '../storage/interfaces';
 
 const STORAGE_KEY = 'settings.v1';
+const LEGACY_SAVINGS_SETTING = 'counting.savingsAsSpending';
+const SAVINGS_SETTING = 'counting.excludeSavingsFromSpending';
 const BY_KEY = new Map<string, SettingDef>(SCHEMA.map((d) => [d.key, d]));
 
 export const DEFAULTS = Object.fromEntries(SCHEMA.map((d) => [d.key, d.default])) as SettingValues;
@@ -13,6 +15,15 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function without(source: Record<string, unknown>, drop: ReadonlySet<string>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(source).filter(([k]) => !drop.has(k)));
+}
+
+function migrateSettings(source: Record<string, unknown>): Record<string, unknown> {
+  if (!(LEGACY_SAVINGS_SETTING in source)) return source;
+  const migrated = without(source, new Set([LEGACY_SAVINGS_SETTING]));
+  if (!(SAVINGS_SETTING in migrated) && typeof source[LEGACY_SAVINGS_SETTING] === 'boolean') {
+    migrated[SAVINGS_SETTING] = !source[LEGACY_SAVINGS_SETTING];
+  }
+  return migrated;
 }
 
 function parseJson(raw: string | null): Record<string, unknown> {
@@ -48,7 +59,11 @@ export class SettingsStore {
   constructor(private readonly kv: KeyValueStore) {}
 
   async load(): Promise<void> {
-    this.overrides = acceptValid(parseJson(await this.kv.get(STORAGE_KEY)));
+    const stored = parseJson(await this.kv.get(STORAGE_KEY));
+    this.overrides = acceptValid(migrateSettings(stored));
+    if (LEGACY_SAVINGS_SETTING in stored) {
+      await this.kv.set(STORAGE_KEY, JSON.stringify(this.overrides));
+    }
     this.publish();
   }
 

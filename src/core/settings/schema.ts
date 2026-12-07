@@ -53,8 +53,12 @@ export const SCHEMA = [
     default: 'week',
     options: [
       {value: 'today', label: 'Today'},
+      {value: 'yesterday', label: 'Yesterday'},
       {value: 'week', label: 'This week'},
+      {value: 'lastWeek', label: 'Last week'},
       {value: 'month', label: 'This month'},
+      {value: 'lastMonth', label: 'Last month'},
+      {value: 'lastYear', label: 'Last year'},
     ],
   }),
   // ---------------------------------------------------------------- display
@@ -136,11 +140,11 @@ export const SCHEMA = [
     default: true,
   }),
   // --------------------------------------------------------------- counting
-  bool('counting.savingsAsSpending', {
+  bool('counting.excludeSavingsFromSpending', {
     section: 'counting',
-    label: 'Count savings as spending',
+    label: 'Exclude savings from spending',
     description:
-      'Off: saving to I&M is not "spent" and withdrawals are not "received".',
+      'Excludes savings transfers from money out and withdrawals from money in.',
     default: false,
     keywords: ['i&m', 'saving'],
   }),

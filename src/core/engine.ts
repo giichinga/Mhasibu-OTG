@@ -1,6 +1,6 @@
 import { buildAlerts, latestBalance, moneyFormat, monthBudgetLines, type Alert } from './dashboard/alerts';
 import { formatMoney } from './dashboard/format';
-import { periodRange, type Period } from './dashboard/period';
+import { periodRange, type Period, type Range } from './dashboard/period';
 import { summarize, summaryConfig, type Summary } from './dashboard/summary';
 import type { BudgetLine } from './dashboard/budget';
 import { runSync, type SyncReport } from './import/sync';
@@ -143,6 +143,14 @@ export class FinanceEngine {
     await this.recategorizeAll();
   }
 
+  async hideAllSeedRules(): Promise<void> {
+    await this.settings.set(
+      'data.hiddenSeedRules',
+      [...new Set([...this.values()['data.hiddenSeedRules'], ...SEED_RULES.map((r) => r.id)])],
+    );
+    await this.recategorizeAll();
+  }
+
   private async refreshRules(): Promise<void> {
     this.ruleCache = await this.deps.rules.all();
   }
@@ -190,6 +198,15 @@ export class FinanceEngine {
     const v = this.values();
     const now = this.now();
     const range = periodRange(period, now, { weekStart: v['general.weekStart'], monthStartDay: v['general.monthStartDay'] });
+    return this.dashboardForRangeAt(range, now, v);
+  }
+
+  dashboardForRange(range: Range): Dashboard {
+    const v = this.values();
+    return this.dashboardForRangeAt(range, this.now(), v);
+  }
+
+  private dashboardForRangeAt(range: Range, now: number, v: SettingValues): Dashboard {
     const fmt = moneyFormat(v);
     return {
       summary: summarize(this.txs, range, summaryConfig(v)),

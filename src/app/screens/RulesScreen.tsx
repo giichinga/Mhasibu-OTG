@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Switch, TextInput, View } from 'react-native';
+import { Alert, ScrollView, Switch, TextInput, View } from 'react-native';
 import type { MatchType, Rule } from '../../core/rules/types';
 import { SEED_RULES } from '../../core/rules/seed';
 import { useEngine, useEngineVersion, useSettings } from '../engineContext';
@@ -68,9 +68,20 @@ function UserRules({ rules }: { rules: Rule[] }) {
 function StarterRules() {
   const engine = useEngine();
   const hidden = useSettings()['data.hiddenSeedRules'];
+  const disableAll = () => Alert.alert(
+    'Disable all starter rules?',
+    'Starter rules are built in. This hides them from matching; you can turn individual rules back on here.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Disable all', style: 'destructive', onPress: () => void engine.hideAllSeedRules() },
+    ],
+  );
   return (
     <>
       <T bold size={18} style={{ marginVertical: space.sm }}>Starter rules</T>
+      {SEED_RULES.some((r) => !hidden.includes(r.id)) ? (
+        <Button title="Disable all starter rules" ghost danger onPress={disableAll} />
+      ) : null}
       {SEED_RULES.map((r) => (
         <Card key={r.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1 }}><T bold>{r.category}</T><T sub size={13}>{describe(r)}</T></View>

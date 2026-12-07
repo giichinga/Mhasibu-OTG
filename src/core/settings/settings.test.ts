@@ -102,6 +102,20 @@ describe('SettingsStore', () => {
     expect(store.get('general.decimals')).toBe(2);
   });
 
+  it('migrates the old savings setting while preserving its behavior', async () => {
+    const kv = new MemoryKv();
+    await kv.set('settings.v1', JSON.stringify({ 'counting.savingsAsSpending': true }));
+    const { store } = await fresh(kv);
+    expect(store.get('counting.excludeSavingsFromSpending')).toBe(false);
+    expect(JSON.parse((await kv.get('settings.v1')) ?? '{}')).toEqual({
+      'counting.excludeSavingsFromSpending': false,
+    });
+
+    await kv.set('settings.v1', JSON.stringify({ 'counting.savingsAsSpending': false }));
+    const reloaded = await fresh(kv);
+    expect(reloaded.store.get('counting.excludeSavingsFromSpending')).toBe(true);
+  });
+
   it('exports and imports, reporting what it could not apply', async () => {
     const { store } = await fresh();
     await store.set('general.currency', 'KES');
