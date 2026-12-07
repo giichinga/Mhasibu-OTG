@@ -339,9 +339,9 @@ function AlertCard({alert}: {alert: Alert}) {
   const t = useTheme();
   const colour = {info: t.accent, warn: t.warn, danger: t.danger}[alert.level];
   return (
-    <Card style={{borderLeftWidth: 4, borderLeftColor: colour}}>
+    <Card style={{borderLeftWidth: 0, borderLeftColor: colour}}>
       <T bold>{alert.title}</T>
-      <T sub size={13}>
+      <T sub size={13} style={{marginTop: space.sm}}>
         {alert.detail}
       </T>
     </Card>
