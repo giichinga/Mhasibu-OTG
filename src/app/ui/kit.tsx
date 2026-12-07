@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import {space, useTheme} from './theme';
+import {Icon} from './icons';
 
 export function Card(props: {
   children: React.ReactNode;
@@ -92,6 +93,7 @@ export function Chip(props: {
 }
 
 export function Header(props: {title: string; onBack?: () => void}) {
+  const t = useTheme();
   return (
     <View
       style={{
@@ -99,7 +101,23 @@ export function Header(props: {title: string; onBack?: () => void}) {
         alignItems: 'center',
         paddingVertical: space.md,
       }}>
-      {props.onBack ? <Chip label="Back" onPress={props.onBack} /> : null}
+      {props.onBack ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={props.onBack}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: t.faint,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginRight: space.md,
+          }}>
+          <Icon name="back" color={t.text} size={22} />
+        </Pressable>
+      ) : null}
       <T size={30} bold>
         {props.title}
       </T>
