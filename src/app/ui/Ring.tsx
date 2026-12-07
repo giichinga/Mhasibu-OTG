@@ -11,6 +11,7 @@ const STROKE = 34;
 
 interface Arc {
   key: string;
+  slice: Slice;
   color: string;
   length: number;
   offset: number;
@@ -19,13 +20,19 @@ interface Arc {
 export function buildArcs(slices: readonly Slice[], circumference: number): Arc[] {
   let used = 0;
   return slices.map((s) => {
-    const arc = { key: s.category, color: colorFor(s.category), length: Math.max(0, s.share * circumference - GAP), offset: used };
+    const arc = { key: s.category, slice: s, color: colorFor(s.category), length: Math.max(0, s.share * circumference - GAP), offset: used };
     used += s.share * circumference;
     return arc;
   });
 }
 
-export function Ring(props: { slices: readonly Slice[]; size: number; value: string; caption: string }) {
+export function Ring(props: {
+  slices: readonly Slice[];
+  size: number;
+  value: string;
+  caption: string;
+  onSlicePress?: (slice: Slice) => void;
+}) {
   const t = useTheme();
   const radius = (props.size - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -39,6 +46,7 @@ export function Ring(props: { slices: readonly Slice[]; size: number; value: str
             key={a.key} cx={mid} cy={mid} r={radius} stroke={a.color} strokeWidth={STROKE} fill="none"
             strokeDasharray={`${a.length} ${circumference - a.length}`} strokeDashoffset={-a.offset}
             rotation={-90} origin={`${mid}, ${mid}`}
+            onPress={() => props.onSlicePress?.(a.slice)}
           />
         ))}
       </Svg>

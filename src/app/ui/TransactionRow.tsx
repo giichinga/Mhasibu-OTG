@@ -20,9 +20,25 @@ function details(tx: Transaction, showFlow: boolean): string {
   ].filter(Boolean).join(' · ');
 }
 
-export function TransactionRow(props: { tx: Transaction; money: (n: number) => string; onPress?: () => void; showFlow?: boolean }) {
+function amountText(
+  tx: Transaction,
+  money: (n: number) => string,
+  amountOverride?: number,
+  amountDirection?: 'in' | 'out',
+): string {
+  const direction = amountDirection ?? (tx.kind === 'received' ? 'in' : 'out');
+  return `${direction === 'in' ? '+' : '-'}${money(amountOverride ?? tx.amount)}`;
+}
+
+export function TransactionRow(props: {
+  tx: Transaction;
+  money: (n: number) => string;
+  onPress?: () => void;
+  showFlow?: boolean;
+  amountOverride?: number;
+  amountDirection?: 'in' | 'out';
+}) {
   const { tx } = props;
-  const incoming = tx.kind === 'received';
   return (
     <Pressable onPress={props.onPress} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm }}>
       <Dot color={colorFor(tx.category)} />
@@ -30,7 +46,7 @@ export function TransactionRow(props: { tx: Transaction; money: (n: number) => s
         <T>{tx.party ?? 'Unknown'}</T>
         <T sub size={12}>{details(tx, props.showFlow ?? false)}</T>
       </View>
-      <T bold>{`${incoming ? '+' : '-'}${props.money(tx.amount)}`}</T>
+      <T bold>{amountText(tx, props.money, props.amountOverride, props.amountDirection)}</T>
     </Pressable>
   );
 }

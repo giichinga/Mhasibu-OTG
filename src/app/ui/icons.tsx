@@ -7,6 +7,8 @@ export type IconName =
   | 'tag'
   | 'more'
   | 'chevron'
+  | 'forward'
+  | 'info'
   | 'back'
   | 'search'
   | 'refresh'
@@ -38,6 +40,13 @@ const SHAPES: Record<IconName, (c: string) => React.ReactNode> = {
     </>
   ),
   chevron: c => <Path d="M6 9l6 6 6-6" stroke={c} {...STROKE} />,
+  forward: c => <Path d="M9 18l6-6-6-6" stroke={c} {...STROKE} />,
+  info: c => (
+    <>
+      <Circle cx={12} cy={12} r={9} stroke={c} {...STROKE} />
+      <Path d="M12 11v5M12 8h.01" stroke={c} {...STROKE} />
+    </>
+  ),
   back: c => (
     <>
       <Path d="M19 12H5" stroke={c} {...STROKE} />

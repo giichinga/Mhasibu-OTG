@@ -1,11 +1,27 @@
 import React, {useMemo, useState} from 'react';
-import {Modal, Pressable, RefreshControl, ScrollView, TextInput, View} from 'react-native';
+import {
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import {colorFor} from '../../core/dashboard/colors';
 import type {Alert} from '../../core/dashboard/alerts';
-import {customDateRange, type Period, type Range} from '../../core/dashboard/period';
-import type {Slice} from '../../core/dashboard/summary';
+import {
+  customDateRange,
+  type Period,
+  type Range,
+} from '../../core/dashboard/period';
+import {
+  FEES,
+  transactionsForSlice,
+  type Slice,
+} from '../../core/dashboard/summary';
 import type {Dashboard} from '../../core/engine';
 import type {SyncReport} from '../../core/import/sync';
+import type {Transaction} from '../../core/ledger/types';
 import {useEngine, useEngineVersion, useSettings} from '../engineContext';
 import type {Go} from '../nav';
 import {Icon, type IconName} from '../ui/icons';
@@ -31,7 +47,10 @@ const PERIODS: {id: ReportPeriod; label: string}[] = [
 
 function dateInput(ms: number): string {
   const date = new Date(ms);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+    2,
+    '0',
+  )}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 // ------------------------------------------------------------------ header
@@ -47,7 +66,9 @@ function PeriodChoices(props: {
           key={p.id}
           label={p.label}
           selected={p.id === props.value}
-          onPress={() => p.id === 'custom' ? props.onCustom() : props.onPick(p.id)}
+          onPress={() =>
+            p.id === 'custom' ? props.onCustom() : props.onPick(p.id)
+          }
         />
       ))}
     </View>
@@ -62,14 +83,23 @@ function DateInputField(props: {
   const t = useTheme();
   return (
     <>
-      <T sub size={13}>{props.label}</T>
+      <T sub size={13}>
+        {props.label}
+      </T>
       <TextInput
         value={props.value}
         onChangeText={props.onChangeText}
         placeholder="YYYY-MM-DD"
         placeholderTextColor={t.sub}
         keyboardType="numbers-and-punctuation"
-        style={{color: t.text, borderColor: t.border, borderWidth: 1, borderRadius: 12, padding: space.md, marginVertical: space.sm}}
+        style={{
+          color: t.text,
+          borderColor: t.border,
+          borderWidth: 1,
+          borderRadius: 12,
+          padding: space.md,
+          marginVertical: space.sm,
+        }}
       />
     </>
   );
@@ -87,7 +117,9 @@ function CustomRangeForm(props: {
   const apply = () => {
     const range = customDateRange(from, to);
     if (!range) {
-      setError('Enter valid dates in YYYY-MM-DD format, with the start on or before the end.');
+      setError(
+        'Enter valid dates in YYYY-MM-DD format, with the start on or before the end.',
+      );
       return;
     }
     props.onApply(range);
@@ -95,9 +127,27 @@ function CustomRangeForm(props: {
   if (!props.visible) return null;
   return (
     <View style={{marginTop: space.sm}}>
-      <DateInputField label="Start date" value={from} onChangeText={value => {setFrom(value); setError('');}} />
-      <DateInputField label="End date" value={to} onChangeText={value => {setTo(value); setError('');}} />
-      {error ? <T size={12} style={{color: t.danger, marginBottom: space.sm}}>{error}</T> : null}
+      <DateInputField
+        label="Start date"
+        value={from}
+        onChangeText={value => {
+          setFrom(value);
+          setError('');
+        }}
+      />
+      <DateInputField
+        label="End date"
+        value={to}
+        onChangeText={value => {
+          setTo(value);
+          setError('');
+        }}
+      />
+      {error ? (
+        <T size={12} style={{color: t.danger, marginBottom: space.sm}}>
+          {error}
+        </T>
+      ) : null}
       <Button title="Apply date range" onPress={apply} />
     </View>
   );
@@ -144,10 +194,19 @@ function PeriodMenuBody(props: Omit<PeriodMenuProps, 'visible'>) {
 
 function PeriodMenu(props: PeriodMenuProps) {
   return (
-    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
+    <Modal
+      visible={props.visible}
+      transparent
+      animationType="fade"
+      onRequestClose={props.onClose}>
       <Pressable
         onPress={props.onClose}
-        style={{flex: 1, backgroundColor: '#0006', justifyContent: 'center', padding: space.xl}}>
+        style={{
+          flex: 1,
+          backgroundColor: '#0006',
+          justifyContent: 'center',
+          padding: space.xl,
+        }}>
         <PeriodMenuBody
           value={props.value}
           customRange={props.customRange}
@@ -407,7 +466,12 @@ function LegendRow(props: {
   );
 }
 
-function Breakdown({data, tab}: {data: Dashboard; tab: Tab}) {
+function Breakdown(props: {
+  data: Dashboard;
+  tab: Tab;
+  onSlicePress: (slice: Slice) => void;
+}) {
+  const {data, tab} = props;
   const slices =
     tab === 'expense' ? data.summary.ring : data.summary.incomeRing;
   const total = tab === 'expense' ? data.summary.spent : data.summary.received;
@@ -419,6 +483,7 @@ function Breakdown({data, tab}: {data: Dashboard; tab: Tab}) {
         size={230}
         value={data.money(total)}
         caption={tab === 'expense' ? 'Money out' : 'Money in'}
+        onSlicePress={props.onSlicePress}
       />
       <View style={{marginTop: space.xl}}>
         {slices.map(s => (
@@ -426,6 +491,81 @@ function Breakdown({data, tab}: {data: Dashboard; tab: Tab}) {
         ))}
       </View>
     </>
+  );
+}
+
+function CategoryTransactionList(props: {
+  transactions: Transaction[];
+  fees: boolean;
+  money: (n: number) => string;
+}) {
+  return (
+    <ScrollView style={{maxHeight: 460, marginVertical: space.md}}>
+      {props.transactions.length === 0 ? (
+        <T sub>No transactions in this category for the selected period.</T>
+      ) : (
+        props.transactions.map(tx => (
+          <TransactionRow
+            key={tx.id}
+            tx={tx}
+            money={props.money}
+            showFlow
+            amountOverride={
+              props.fees ? (tx.cost ?? 0) + (tx.fee ?? 0) : undefined
+            }
+            amountDirection={props.fees ? 'out' : undefined}
+          />
+        ))
+      )}
+    </ScrollView>
+  );
+}
+
+function CategoryTransactionsModal(props: {
+  category: string;
+  periodLabel: string;
+  flow: 'in' | 'out';
+  transactions: Transaction[];
+  fees: boolean;
+  money: (n: number) => string;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="slide"
+      onRequestClose={props.onClose}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: '#0009',
+          justifyContent: 'center',
+          padding: space.xl,
+        }}>
+        <Card style={{maxHeight: '85%'}}>
+          <T bold size={18}>
+            {props.category}
+          </T>
+          <T sub size={12} style={{marginTop: space.xs}}>{`${
+            props.periodLabel
+          } · Money ${props.flow} · ${props.transactions.length} transaction${
+            props.transactions.length === 1 ? '' : 's'
+          }`}</T>
+          {props.fees ? (
+            <T sub size={12} style={{marginTop: space.sm}}>
+              Amounts show the fees and charges for each transaction.
+            </T>
+          ) : null}
+          <CategoryTransactionList
+            transactions={props.transactions}
+            fees={props.fees}
+            money={props.money}
+          />
+          <Button title="Close" onPress={props.onClose} />
+        </Card>
+      </View>
+    </Modal>
   );
 }
 
@@ -471,7 +611,9 @@ export function ReportScreen({go}: {go: Go}) {
   const engine = useEngine();
   const version = useEngineVersion();
   const settings = useSettings();
-  const [period, setPeriod] = useState<ReportPeriod>(settings['general.defaultPeriod']);
+  const [period, setPeriod] = useState<ReportPeriod>(
+    settings['general.defaultPeriod'],
+  );
   const [customRange, setCustomRange] = useState<Range>(
     () => engine.dashboard(settings['general.defaultPeriod']).summary.range,
   );
@@ -479,12 +621,33 @@ export function ReportScreen({go}: {go: Go}) {
   const [menu, setMenu] = useState<'period' | 'more' | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [note, setNote] = useState('');
+  const [categorySelection, setCategorySelection] = useState<{
+    slice: Slice;
+    transactions: Transaction[];
+    flow: 'in' | 'out';
+    fees: boolean;
+  } | null>(null);
   const data = useMemo(
-    () => period === 'custom'
-      ? engine.dashboardForRange(customRange)
-      : engine.dashboard(period),
+    () =>
+      period === 'custom'
+        ? engine.dashboardForRange(customRange)
+        : engine.dashboard(period),
     [engine, version, period, customRange],
   );
+  const selectCategory = (slice: Slice) => {
+    const flow = tab === 'earn' ? 'in' : 'out';
+    setCategorySelection({
+      slice,
+      flow,
+      transactions: transactionsForSlice(
+        engine.transactions(),
+        data.summary.range,
+        slice,
+        flow,
+      ).sort((a, b) => b.occurredAt - a.occurredAt),
+      fees: flow === 'out' && slice.category === FEES,
+    });
+  };
   const refresh = async () => {
     setSyncing(true);
     try {
@@ -515,7 +678,7 @@ export function ReportScreen({go}: {go: Go}) {
       ) : null}
       <Compare data={data} />
       <Tabs value={tab} onChange={setTab} />
-      <Breakdown data={data} tab={tab} />
+      <Breakdown data={data} tab={tab} onSlicePress={selectCategory} />
       <View style={{height: space.xl}} />
 
       <T bold size={18} style={{marginVertical: space.sm}}>
@@ -523,12 +686,7 @@ export function ReportScreen({go}: {go: Go}) {
       </T>
       <Card>
         {data.recent.map(tx => (
-          <TransactionRow
-            key={tx.id}
-            tx={tx}
-            money={data.money}
-            showFlow
-          />
+          <TransactionRow key={tx.id} tx={tx} money={data.money} showFlow />
         ))}
       </Card>
       {data.alerts.map(a => (
@@ -536,6 +694,17 @@ export function ReportScreen({go}: {go: Go}) {
       ))}
       <LabelNudge go={go} />
 
+      {categorySelection ? (
+        <CategoryTransactionsModal
+          category={categorySelection.slice.category}
+          periodLabel={data.summary.range.label}
+          flow={categorySelection.flow}
+          transactions={categorySelection.transactions}
+          fees={categorySelection.fees}
+          money={data.money}
+          onClose={() => setCategorySelection(null)}
+        />
+      ) : null}
       <PeriodMenu
         visible={menu === 'period'}
         value={period}

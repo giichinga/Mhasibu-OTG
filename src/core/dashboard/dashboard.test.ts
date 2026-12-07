@@ -6,7 +6,7 @@ import { budgetLines, levelFor } from './budget';
 import { colorFor } from './colors';
 import { formatMoney } from './format';
 import { customDateRange, periodRange } from './period';
-import { FEES, summarize, summaryConfig, toSlices } from './summary';
+import { FEES, summarize, summaryConfig, toSlices, transactionsForSlice } from './summary';
 
 const D = (m: number, d: number, h = 12) => new Date(2026, m - 1, d, h, 0).getTime();
 const NOW = D(12, 5, 21); // Saturday 5 Dec 2026, 21:00
@@ -110,8 +110,30 @@ describe('summarize', () => {
   it('builds ring slices that sum to 100% and fold the tail into Other', () => {
     const slices = toSlices({ A: 50, B: 30, C: 10, D: 6, E: 4 }, 3);
     expect(slices.map((x) => x.category)).toEqual(['A', 'B', 'Other']);
+    expect(slices[2]?.categories).toEqual(['C', 'D', 'E']);
     expect(slices.reduce((a, b) => a + b.share, 0)).toBeCloseTo(1);
     expect(toSlices({ A: 1, B: 1 }, 3)).toHaveLength(2);
+  });
+
+  it('finds transactions for a category slice within the selected period and flow', () => {
+    const slice = toSlices({ A: 40, B: 30, C: 20, D: 10 }, 3)[2]!;
+    const selected = tx('sent', 'C', 20, D(12, 1));
+    const other = tx('sent', 'D', 10, D(12, 2));
+    const outside = tx('sent', 'C', 40, D(11, 20));
+    const incoming = tx('received', 'C', 50, D(12, 1));
+    expect(
+      transactionsForSlice([selected, other, outside, incoming], range, slice, 'out'),
+    ).toEqual([selected, other]);
+    expect(
+      transactionsForSlice([selected, incoming], range, slice, 'in'),
+    ).toEqual([incoming]);
+  });
+
+  it('finds transactions that contribute to the fees ring slice', () => {
+    const feeTx = tx('sent', 'Bills', 100, D(12, 1), { cost: 1.5, fee: 0.5 });
+    const noFeeTx = tx('sent', 'Bills', 50, D(12, 2));
+    const slice = toSlices({ [FEES]: 2 }, 3)[0]!;
+    expect(transactionsForSlice([feeTx, noFeeTx], range, slice, 'out')).toEqual([feeTx]);
   });
 });
 

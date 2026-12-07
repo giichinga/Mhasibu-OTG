@@ -6,6 +6,8 @@ export type Route =
   | { name: 'activity' }
   | { name: 'labels' }
   | { name: 'settings' }
+  | { name: 'tools' }
+  | { name: 'about' }
   | { name: 'rules' }
   | { name: 'unparsed' }
   | { name: 'section'; id: SectionId };

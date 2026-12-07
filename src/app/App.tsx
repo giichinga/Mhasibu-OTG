@@ -9,11 +9,13 @@ import { EngineProvider, useSettings } from './engineContext';
 import { ErrorBoundary, FailureScreen } from './ErrorBoundary';
 import type { Go, Route } from './nav';
 import { ActivityScreen } from './screens/ActivityScreen';
+import { AboutScreen } from './screens/AboutScreen';
 import { LabelsScreen } from './screens/LabelsScreen';
 import { ReportScreen } from './screens/ReportScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { SectionScreen } from './screens/SectionScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { ToolsScreen } from './screens/ToolsScreen';
 import { UnparsedScreen } from './screens/UnparsedScreen';
 import { useTheme } from './ui/theme';
 
@@ -45,6 +47,8 @@ const SCREENS: { [K in Route['name']]: (p: ScreenProps) => React.ReactElement } 
   activity: (p) => <ActivityScreen back={p.back} />,
   labels: (p) => <LabelsScreen back={p.back} />,
   settings: (p) => <SettingsScreen go={p.go} back={p.back} />,
+  tools: (p) => <ToolsScreen back={p.back} />,
+  about: (p) => <AboutScreen back={p.back} />,
   rules: (p) => <RulesScreen back={p.back} />,
   unparsed: (p) => <UnparsedScreen back={p.back} />,
   section: (p) => <SectionScreen id={(p.route as { id: SectionId }).id} back={p.back} />,

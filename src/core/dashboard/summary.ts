@@ -12,6 +12,7 @@ export interface SummaryConfig {
 
 export interface Slice {
   category: string;
+  categories: string[];
   amount: number;
   share: number; // 0..1
 }
@@ -75,8 +76,47 @@ export function toSlices(byCategory: Record<string, number>, maxSlices: number):
   const total = sorted.reduce((s, [, v]) => s + v, 0);
   const head = sorted.slice(0, Math.max(1, maxSlices - 1));
   const rest = sorted.slice(head.length);
-  const merged = rest.length > 1 ? [...head, ['Other', rest.reduce((s, [, v]) => s + v, 0)] as [string, number]] : sorted;
-  return merged.map(([category, amount]) => ({ category, amount: round2(amount), share: total ? amount / total : 0 }));
+  const grouped =
+    rest.length > 1
+      ? [
+          ...head.map(([category, amount]) => ({category, amount, categories: [category]})),
+          {
+            category: 'Other',
+            amount: rest.reduce((s, [, v]) => s + v, 0),
+            categories: rest.map(([category]) => category),
+          },
+        ]
+      : sorted.map(([category, amount]) => ({category, amount, categories: [category]}));
+  return grouped.map(({category, amount, categories}) => ({
+    category,
+    categories,
+    amount: round2(amount),
+    share: total ? amount / total : 0,
+  }));
+}
+
+function contributesFees(tx: Transaction): boolean {
+  return (tx.cost ?? 0) + (tx.fee ?? 0) > 0;
+}
+
+function matchesFlow(tx: Transaction, flow: 'in' | 'out'): boolean {
+  return flow === 'in' ? tx.kind === 'received' : SPEND_KINDS.has(tx.kind);
+}
+
+export function transactionsForSlice(
+  txs: readonly Transaction[],
+  range: Range,
+  slice: Slice,
+  flow: 'in' | 'out',
+): Transaction[] {
+  const feeSlice = flow === 'out' && slice.category === FEES;
+  return txs.filter(tx => {
+    const inRange = tx.occurredAt >= range.from && tx.occurredAt < range.to;
+    const matchesSlice = feeSlice
+      ? contributesFees(tx)
+      : slice.categories.includes(tx.category) && matchesFlow(tx, flow);
+    return inRange && matchesSlice;
+  });
 }
 
 export function summarize(txs: readonly Transaction[], range: Range, cfg: SummaryConfig): Summary {
