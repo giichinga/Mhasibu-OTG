@@ -79,7 +79,7 @@ android {
 
     namespace "com.mhasibu"
     defaultConfig {
-        applicationId "com.mhasibu"
+        applicationId "com.mhasibu.tonny"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

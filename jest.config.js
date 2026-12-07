@@ -1,3 +1,6 @@
+/** @type {import('jest').Config} */
 module.exports = {
-  preset: 'react-native',
+  preset: 'ts-jest',
+  testEnvironment: 'node',
+  roots: ['<rootDir>/src'],
 };
