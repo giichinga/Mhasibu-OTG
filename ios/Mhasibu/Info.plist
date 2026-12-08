@@ -36,6 +36,19 @@
 	<string></string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Caveat-VariableFont_wght.ttf</string>
+		<string>Engagement-Regular.ttf</string>
+		<string>GoogleSans-VariableFont_GRAD,opsz,wght.ttf</string>
+		<string>Michroma-Regular.ttf</string>
+		<string>MountainsofChristmas-Regular.ttf</string>
+		<string>NotoSans-VariableFont_wdth,wght.ttf</string>
+		<string>Offside-Regular.ttf</string>
+		<string>OpenSans-VariableFont_wdth,wght.ttf</string>
+		<string>Roboto-VariableFont_wdth,wght.ttf</string>
+		<string>Yesteryear-Regular.ttf</string>
+	</array>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>

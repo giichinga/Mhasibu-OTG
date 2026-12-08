@@ -4,10 +4,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  TextInput,
   View,
 } from 'react-native';
-import {colorFor, ringCategoryColor} from '../../core/dashboard/colors';
+import {ringCategoryColor} from '../../core/dashboard/colors';
 import type {Alert} from '../../core/dashboard/alerts';
 import {
   customDateRange,
@@ -25,7 +24,7 @@ import type {Transaction} from '../../core/ledger/types';
 import {useEngine, useEngineVersion, useSettings} from '../engineContext';
 import type {Go} from '../nav';
 import {Icon, type IconName} from '../ui/icons';
-import {Button, Card, Chip, T} from '../ui/kit';
+import {AppTextInput, Button, Card, Chip, T} from '../ui/kit';
 import {MoreMenu} from '../ui/MoreMenu';
 import {Ring} from '../ui/Ring';
 import {getPaletteAccent, space, useTheme} from '../ui/theme';
@@ -86,7 +85,7 @@ function DateInputField(props: {
       <T sub size={13}>
         {props.label}
       </T>
-      <TextInput
+      <AppTextInput
         value={props.value}
         onChangeText={props.onChangeText}
         placeholder="YYYY-MM-DD"

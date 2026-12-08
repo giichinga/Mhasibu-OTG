@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
-import {Modal, ScrollView, TextInput, View} from 'react-native';
+import {Modal, ScrollView, View} from 'react-native';
 import {useEngine} from '../engineContext';
-import {Button, Chip, T} from './kit';
+import {AppTextInput, Button, Chip, T} from './kit';
 import {space, useTheme} from './theme';
 
 interface Props {
@@ -39,7 +39,7 @@ export function CategoryPicker(props: Props) {
           <T size={18} bold style={{marginBottom: space.md}}>
             {props.title}
           </T>
-          <TextInput
+          <AppTextInput
             value={draft}
             onChangeText={setDraft}
             placeholder="New category name"

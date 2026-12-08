@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
-import {Alert, Modal, ScrollView, Share, TextInput, View} from 'react-native';
+import {Alert, Modal, ScrollView, Share, View} from 'react-native';
 import {useEngine} from '../engineContext';
-import {Button, Card, Header, T} from '../ui/kit';
+import {AppTextInput, Button, Card, Header, T} from '../ui/kit';
 import {space, useTheme} from '../ui/theme';
 
 function ImportInput({
@@ -13,7 +13,7 @@ function ImportInput({
 }) {
   const t = useTheme();
   return (
-    <TextInput
+    <AppTextInput
       value={value}
       onChangeText={onChangeText}
       multiline

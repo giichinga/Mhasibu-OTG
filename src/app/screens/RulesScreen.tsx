@@ -1,10 +1,10 @@
 import React, {useEffect, useState} from 'react';
-import {Alert, ScrollView, Switch, TextInput, View} from 'react-native';
+import {Alert, ScrollView, Switch, View} from 'react-native';
 import type {MatchType, Rule} from '../../core/rules/types';
 import {SEED_RULES} from '../../core/rules/seed';
 import {useEngine, useEngineVersion, useSettings} from '../engineContext';
 import {CategoryPicker} from '../ui/CategoryPicker';
-import {Button, Card, Chip, Header, T} from '../ui/kit';
+import {AppTextInput, Button, Card, Chip, Header, T} from '../ui/kit';
 import {space, useTheme} from '../ui/theme';
 
 type Dir = 'any' | 'out' | 'in';
@@ -34,7 +34,7 @@ function NewBiller() {
       <T bold style={{marginBottom: space.sm}}>
         Add a custom biller
       </T>
-      <TextInput
+      <AppTextInput
         value={name}
         onChangeText={setName}
         placeholder="Name on the SMS, e.g. IFORD"

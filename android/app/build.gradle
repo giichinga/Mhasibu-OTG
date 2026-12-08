@@ -72,10 +72,38 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+def appFontFiles = [
+    "Caveat-VariableFont_wght.ttf": "Caveat.ttf",
+    "Engagement-Regular.ttf": "Engagement.ttf",
+    "GoogleSans-VariableFont_GRAD,opsz,wght.ttf": "Google Sans.ttf",
+    "Michroma-Regular.ttf": "Michroma.ttf",
+    "MountainsofChristmas-Regular.ttf": "Mountains of Christmas.ttf",
+    "NotoSans-VariableFont_wdth,wght.ttf": "Noto Sans.ttf",
+    "Offside-Regular.ttf": "Offside.ttf",
+    "OpenSans-VariableFont_wdth,wght.ttf": "Open Sans.ttf",
+    "Roboto-VariableFont_wdth,wght.ttf": "Roboto.ttf",
+    "Yesteryear-Regular.ttf": "Yesteryear.ttf",
+]
+
+def copyAppFonts = tasks.register("copyAppFonts", Copy) {
+    from("../../src/app/ui/fonts") {
+        include appFontFiles.keySet()
+        rename { fileName -> appFontFiles[fileName] }
+        into("fonts")
+    }
+    into("$buildDir/generated/app-font-assets")
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
+
+    sourceSets {
+        main {
+            assets.srcDir("$buildDir/generated/app-font-assets")
+        }
+    }
 
     namespace "com.mhasibu"
     defaultConfig {
@@ -104,6 +132,12 @@ android {
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
+    }
+}
+
+tasks.configureEach {
+    if ((name.startsWith("merge") && name.endsWith("Assets")) || name.toLowerCase().contains("lint")) {
+        dependsOn(copyAppFonts)
     }
 }
 

@@ -5,11 +5,13 @@ import {
   TextInput,
   View,
   type StyleProp,
+  type TextInputProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import {space, useTheme} from './theme';
 import {Icon} from './icons';
+import {useAppFontFamily} from './fontFamily';
 
 export function Card(props: {
   children: React.ReactNode;
@@ -33,12 +35,24 @@ export function T(props: {
   style?: StyleProp<TextStyle>;
 }) {
   const t = useTheme();
+  const fontFamily = useAppFontFamily();
   const style: TextStyle = {
     color: props.sub ? t.sub : t.text,
     fontSize: props.size ?? 15,
     fontWeight: props.bold ? '700' : '400',
+    fontFamily,
   };
   return <Text style={[style, props.style]}>{props.children}</Text>;
+}
+
+export function AppTextInput(props: TextInputProps) {
+  const fontFamily = useAppFontFamily();
+  return (
+    <TextInput
+      {...props}
+      style={[props.style, {fontFamily}]}
+    />
+  );
 }
 
 export function Button(props: {
@@ -48,6 +62,7 @@ export function Button(props: {
   danger?: boolean;
 }) {
   const t = useTheme();
+  const fontFamily = useAppFontFamily();
   const fill = props.ghost ? 'transparent' : t.accent;
   const ink = props.ghost ? (props.danger ? t.danger : t.accent) : '#FFFFFF';
   return (
@@ -63,7 +78,9 @@ export function Button(props: {
         paddingHorizontal: space.lg,
         alignItems: 'center',
       }}>
-      <Text style={{color: ink, fontWeight: '600'}}>{props.title}</Text>
+      <Text style={{color: ink, fontWeight: '600', fontFamily}}>
+        {props.title}
+      </Text>
     </Pressable>
   );
 }
@@ -74,6 +91,7 @@ export function Chip(props: {
   onPress?: () => void;
 }) {
   const t = useTheme();
+  const fontFamily = useAppFontFamily();
   return (
     <Pressable
       onPress={props.onPress}
@@ -86,7 +104,11 @@ export function Chip(props: {
         marginBottom: 8,
       }}>
       <Text
-        style={{color: props.selected ? '#FFFFFF' : t.text, fontWeight: '500'}}>
+        style={{
+          color: props.selected ? '#FFFFFF' : t.text,
+          fontWeight: '500',
+          fontFamily,
+        }}>
         {props.label}
       </Text>
     </Pressable>
@@ -146,7 +168,7 @@ export function SearchInput(props: {
         }}>
         <Icon name="search" color={t.sub} size={20} />
       </View>
-      <TextInput
+      <AppTextInput
         value={props.value}
         onChangeText={props.onChangeText}
         placeholder={props.placeholder}

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, Switch, TextInput, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 import type { SettingDef } from '../../core/settings';
 import { CategoryPicker } from '../ui/CategoryPicker';
-import { Button, Chip, T } from '../ui/kit';
+import { AppTextInput, Button, Chip, T } from '../ui/kit';
+import { fontFamilyFor } from '../ui/fontFamily';
 import { space, useTheme } from '../ui/theme';
 
 export interface EditorProps<K extends SettingDef['kind']> {
@@ -30,7 +31,7 @@ export function NumberEditor({ def, value, commit }: EditorProps<'number'>) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Chip label="-" onPress={() => apply(current - def.step)} />
-      <TextInput
+      <AppTextInput
         value={draft} onChangeText={setDraft} onEndEditing={() => apply(Number(draft))} keyboardType="numeric"
         style={{ color: t.text, borderColor: t.border, borderWidth: 1, borderRadius: 10, minWidth: 90, textAlign: 'center', padding: 8, marginBottom: 8, marginRight: 8 }}
       />
@@ -42,8 +43,17 @@ export function NumberEditor({ def, value, commit }: EditorProps<'number'>) {
 
 export function ChoiceEditor({ def, value, commit }: EditorProps<'choice'>) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-      {def.options.map((o) => <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => commit(o.value)} />)}
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {def.options.map((o) => <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => commit(o.value)} />)}
+      </View>
+      {def.key === 'display.fontFamily' ? (
+        <T
+          size={18}
+          style={{fontFamily: fontFamilyFor(String(value)), marginTop: space.sm}}>
+          The quick brown fox jumps over 123.
+        </T>
+      ) : null}
     </View>
   );
 }
@@ -53,7 +63,7 @@ export function TextEditor({ def, value, commit }: EditorProps<'text'>) {
   const [draft, setDraft] = useState(String(value));
   return (
     <View>
-      <TextInput
+      <AppTextInput
         value={draft} onChangeText={setDraft} maxLength={def.maxLength}
         style={{ color: t.text, borderColor: t.border, borderWidth: 1, borderRadius: 12, padding: space.md, marginBottom: space.sm }}
       />
@@ -75,7 +85,7 @@ export function ListEditor({ def, value, commit }: EditorProps<'list'>) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {items.map((item) => <Chip key={item} label={`${item}  \u2715`} onPress={() => commit(items.filter((i) => i !== item))} />)}
       </View>
-      <TextInput
+      <AppTextInput
         value={draft} onChangeText={setDraft} placeholder={def.placeholder} placeholderTextColor={t.sub} onSubmitEditing={add}
         style={{ color: t.text, borderColor: t.border, borderWidth: 1, borderRadius: 12, padding: space.md, marginVertical: space.sm }}
       />
@@ -89,7 +99,7 @@ function AmountRow(props: { name: string; amount: number; onChange: (n: number) 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.sm }}>
       <View style={{ flex: 1 }}><T>{props.name}</T></View>
-      <TextInput
+      <AppTextInput
         defaultValue={String(props.amount)} keyboardType="numeric" onEndEditing={(e) => props.onChange(Number(e.nativeEvent.text))}
         style={{ color: t.text, borderColor: t.border, borderWidth: 1, borderRadius: 10, minWidth: 100, textAlign: 'right', padding: 8, marginRight: 8 }}
       />
