@@ -82,7 +82,9 @@ function metricItems(
           label: 'Top sender by total received',
           entries: stats.topSenders.map(sender => ({
             value: sender.name,
-            detail: `${money(sender.total)} received · ${sender.count} transfers`,
+            detail: `${money(sender.total)} received · ${
+              sender.count
+            } transfers`,
           })),
         },
       ],

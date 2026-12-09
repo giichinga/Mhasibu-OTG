@@ -15,7 +15,13 @@ export type IconName =
   | 'refresh'
   | 'settings'
   | 'rules'
-  | 'mail';
+  | 'mail'
+  | 'users'
+  | 'arrowUp'
+  | 'arrowDown'
+  | 'chart'
+  | 'receipt'
+  | 'calendar';
 
 const STROKE = {
   strokeWidth: 2,
@@ -99,6 +105,51 @@ const SHAPES: Record<IconName, (c: string, d: string) => React.ReactNode> = {
         {...STROKE}
       />
       <Path d="M22 6l-10 7L2 6" stroke={d} {...STROKE} />
+    </>
+  ),
+  users: (c, d) => (
+    <>
+      <Circle cx={9} cy={8} r={3.2} stroke={c} {...STROKE} />
+      <Path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke={c} {...STROKE} />
+      <Path
+        d="M16.5 5.2a3 3 0 0 1 0 5.6M18 14.3c1.8.7 3 2.4 3 4.7"
+        stroke={d}
+        {...STROKE}
+      />
+    </>
+  ),
+  arrowUp: (c, d) => (
+    <>
+      <Path d="M12 20V5" stroke={c} {...STROKE} />
+      <Path d="M6 11l6-6 6 6" stroke={d} {...STROKE} />
+    </>
+  ),
+  arrowDown: (c, d) => (
+    <>
+      <Path d="M12 4v15" stroke={c} {...STROKE} />
+      <Path d="M6 13l6 6 6-6" stroke={d} {...STROKE} />
+    </>
+  ),
+  chart: (c, d) => (
+    <>
+      <Path d="M5 20v-6M19 20V10" stroke={c} {...STROKE} />
+      <Path d="M12 20V4" stroke={d} {...STROKE} />
+    </>
+  ),
+  receipt: (c, d) => (
+    <>
+      <Path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" stroke={c} {...STROKE} />
+      <Path d="M9.5 8h5M9.5 12h5" stroke={d} {...STROKE} />
+    </>
+  ),
+  calendar: (c, d) => (
+    <>
+      <Path
+        d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM8 3v4M16 3v4"
+        stroke={c}
+        {...STROKE}
+      />
+      <Path d="M4 11h16" stroke={d} {...STROKE} />
     </>
   ),
   refresh: (c, d) => (

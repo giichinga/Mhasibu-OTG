@@ -11,7 +11,6 @@ import {
   Pressable,
   SafeAreaView,
   ScrollView,
-  useColorScheme,
   View,
 } from 'react-native';
 import type {SvgProps} from 'react-native-svg';
@@ -25,24 +24,20 @@ import EquityLogo from '../ui/icons/equity-group-holdings--big.svg';
 import ImLogo from '../ui/icons/i-and-m-holdings--big.svg';
 import KcbLogo from '../ui/icons/kcb-group--big.svg';
 import StanChartLogo from '../ui/icons/standard-chartered-bank-kenya--big.svg';
-import {space, THEMES, THEME_OPTIONS, useTheme} from '../ui/theme';
+import {space, useTheme} from '../ui/theme';
 import {
   AmbientBackdrop,
   ArrowRightGlyph,
   BankHeroVector,
-  type CelestialMode,
   CheckGlyph,
   FannedInsightsVector,
   GoalsHeroVector,
   SaccoHeroVector,
-  ThemeCelestialVector,
   WelcomeRibbonMark,
 } from './OnboardingVectors';
 
-type ThemeMode = SettingValues['display.theme'];
-type PaletteId = SettingValues['display.palette'];
 type SavingsMethod = SettingValues['profile.savingsMethod'];
-type Step = 'welcome' | 'appearance' | 'savings' | 'bank' | 'sacco' | 'count';
+type Step = 'welcome' | 'savings' | 'bank' | 'sacco' | 'count';
 type CountChoice = 'yes' | 'no';
 
 interface HeadlinePart {
@@ -74,18 +69,6 @@ const BANK_BRANDS: Partial<Record<KenyanBank, BankBrandMeta>> = {
   },
 };
 
-const THEME_MODES: {
-  value: ThemeMode;
-  label: string;
-}[] = [
-  {value: 'light', label: 'Light'},
-  {value: 'dark', label: 'Dark'},
-  {value: 'amoled', label: 'Pure Black'},
-  {value: 'system', label: 'System'},
-  {value: 'safaricom', label: 'Safaricom'},
-  {value: 'airtel', label: 'Airtel'},
-];
-
 const QUICK_BANKS: {label: string; bank: KenyanBank}[] = [
   {label: 'Equity Bank', bank: 'Equity Bank Kenya'},
   {label: 'KCB Bank', bank: 'KCB Bank Kenya (Kenya Commercial Bank)'},
@@ -115,18 +98,8 @@ function stepsFor(method: SavingsMethod | null): Step[] {
   const institutionStep =
     method === 'bank' ? 'bank' : method === 'sacco' ? 'sacco' : null;
   return institutionStep
-    ? ['welcome', 'appearance', 'savings', institutionStep, 'count']
-    : ['welcome', 'appearance', 'savings', 'count'];
-}
-
-function resolveCelestialMode(
-  mode: ThemeMode,
-  systemScheme: 'light' | 'dark' | null | undefined,
-): CelestialMode {
-  if (mode === 'amoled') return 'stars';
-  if (mode === 'dark') return 'moon';
-  if (mode === 'system') return systemScheme === 'dark' ? 'moon' : 'sun';
-  return 'sun';
+    ? ['welcome', 'savings', institutionStep, 'count']
+    : ['welcome', 'savings', 'count'];
 }
 
 function inkOn(hex: string): string {
@@ -413,241 +386,6 @@ function WelcomeStep() {
           you save.
         </T>
       </View>
-    </View>
-  );
-}
-
-function TrademarkDisclaimer({highlighted}: {highlighted: boolean}) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        marginTop: 14,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
-        borderRadius: 14,
-        backgroundColor: highlighted ? t.faint : 'transparent',
-        borderWidth: highlighted ? 1 : 0,
-        borderColor: t.border,
-      }}>
-      <T
-        sub
-        size={11}
-        style={{
-          lineHeight: 16,
-          textAlign: 'center',
-          opacity: highlighted ? 1 : 0.85,
-        }}>
-        “Safaricom” and “Airtel”, together with their respective brand colours,
-        are trademarks of Safaricom PLC and Airtel Networks Kenya Limited. This
-        app is independent and is not affiliated with, endorsed by, or sponsored
-        by either company.
-      </T>
-    </View>
-  );
-}
-
-function AppearanceStep({
-  themeMode,
-  palette,
-  onSelectTheme,
-  onSelectPalette,
-}: {
-  themeMode: ThemeMode;
-  palette: PaletteId;
-  onSelectTheme: (mode: ThemeMode) => void;
-  onSelectPalette: (palette: PaletteId) => void;
-}) {
-  const t = useTheme();
-  const systemScheme = useColorScheme();
-  const celestialMode = resolveCelestialMode(themeMode, systemScheme);
-  const activeInk = inkOn(t.accent);
-  const paletteIgnored =
-    themeMode === 'amoled' ||
-    themeMode === 'safaricom' ||
-    themeMode === 'airtel';
-  const isCarrierBrand = themeMode === 'safaricom' || themeMode === 'airtel';
-  const activePaletteMeta =
-    THEME_OPTIONS.find(opt => opt.id === palette) ?? {
-      id: 'default',
-      label: 'Default',
-      description: 'Classic blue',
-    };
-
-  return (
-    <View>
-      <View style={{marginBottom: 6}}>
-        <ThemeCelestialVector mode={celestialMode} />
-      </View>
-
-      <View style={{marginBottom: 18}}>
-        <MixedHeadline
-          size={30}
-          center
-          parts={[
-            {text: 'Choose', bold: true},
-            {text: ' Your\nVisual ', bold: false},
-            {text: 'Style', bold: true},
-          ]}
-        />
-        <T
-          sub
-          size={13}
-          style={{marginTop: 6, textAlign: 'center', lineHeight: 19}}>
-          Switch between daylight, night, or pure AMOLED stars.
-        </T>
-      </View>
-
-      <T
-        sub
-        bold
-        size={11}
-        style={{letterSpacing: 0.8, marginBottom: 8, marginLeft: 2}}>
-        COLOUR MODE
-      </T>
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          gap: 8,
-          marginBottom: 20,
-        }}>
-        {THEME_MODES.map(item => {
-          const selected = themeMode === item.value;
-          return (
-            <Pressable
-              key={item.value}
-              onPress={() => onSelectTheme(item.value)}
-              accessibilityRole="radio"
-              accessibilityState={{selected}}
-              style={{
-                width: '31.5%',
-                flexGrow: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingVertical: 12,
-                paddingHorizontal: 10,
-                borderRadius: 16,
-                backgroundColor: selected ? t.accent : t.card,
-                borderWidth: t.dark && !selected ? 1 : 0,
-                borderColor: t.border,
-                shadowColor: '#000',
-                shadowOpacity: selected ? 0.12 : 0.03,
-                shadowRadius: 8,
-                shadowOffset: {width: 0, height: 3},
-                elevation: selected ? 2 : 1,
-              }}>
-              <T
-                bold={selected}
-                size={12}
-                style={{color: selected ? activeInk : t.text}}>
-                {item.label}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 10,
-          paddingHorizontal: 2,
-        }}>
-        <T sub bold size={11} style={{letterSpacing: 0.8}}>
-          COLOUR PALETTE
-        </T>
-        <T sub size={11}>
-          {paletteIgnored
-            ? `Included in ${
-                themeMode === 'amoled'
-                  ? 'AMOLED'
-                  : themeMode === 'safaricom'
-                  ? 'Safaricom'
-                  : 'Airtel'
-              }`
-            : `${activePaletteMeta.label} · ${activePaletteMeta.description}`}
-        </T>
-      </View>
-
-      <View
-        pointerEvents={paletteIgnored ? 'none' : 'auto'}
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          paddingVertical: 14,
-          paddingHorizontal: 14,
-          borderRadius: 22,
-          backgroundColor: t.card,
-          borderWidth: t.dark ? 1 : 0,
-          borderColor: t.border,
-          opacity: paletteIgnored ? 0.35 : 1,
-          shadowColor: '#000',
-          shadowOpacity: 0.03,
-          shadowRadius: 10,
-          shadowOffset: {width: 0, height: 3},
-          elevation: 1,
-        }}>
-        {THEME_OPTIONS.map(option => {
-          const paletteSet =
-            THEMES[option.id as keyof typeof THEMES] ?? THEMES.default;
-          const swatchAccent = t.dark
-            ? paletteSet.dark.accent
-            : paletteSet.light.accent;
-          const swatchBg = t.dark ? paletteSet.dark.bg : paletteSet.light.bg;
-          const isSelected = !paletteIgnored && palette === option.id;
-
-          return (
-            <Pressable
-              key={option.id}
-              onPress={() => onSelectPalette(option.id as PaletteId)}
-              accessibilityRole="radio"
-              accessibilityLabel={`${option.label} palette`}
-              accessibilityState={{
-                selected: isSelected,
-                disabled: paletteIgnored,
-              }}
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 19,
-                padding: 3,
-                borderWidth: 2,
-                borderColor: isSelected ? swatchAccent : 'transparent',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <View
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: swatchAccent,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1,
-                  borderColor: swatchBg,
-                }}>
-                {isSelected ? (
-                  <View
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: inkOn(swatchAccent),
-                    }}
-                  />
-                ) : null}
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <TrademarkDisclaimer highlighted={isCarrierBrand} />
     </View>
   );
 }
@@ -1093,7 +831,6 @@ interface OnboardingState {
 function flowReady(state: OnboardingState): boolean {
   return {
     welcome: true,
-    appearance: true,
     savings: state.savingsMethod !== null,
     bank: state.bank !== null,
     sacco: state.saccoName.trim().length > 0,
@@ -1183,25 +920,12 @@ export function OnboardingScreen({onComplete}: {onComplete: () => void}) {
   const [busy, setBusy] = useState(false);
 
   const themeMode = settings['display.theme'];
-  const palette = settings['display.palette'];
   const steps = stepsFor(state.savingsMethod);
   const stepIndex = steps.indexOf(state.step);
   const canContinue = flowReady(state);
 
   const update = (changes: Partial<OnboardingState>) =>
     setState(current => ({...current, ...changes}));
-
-  const handleSelectTheme = (nextTheme: ThemeMode) => {
-    void saveSetting(engine, 'display.theme', nextTheme).catch(err =>
-      console.error('Unable to update theme:', err),
-    );
-  };
-
-  const handleSelectPalette = (nextPalette: PaletteId) => {
-    void saveSetting(engine, 'display.palette', nextPalette).catch(err =>
-      console.error('Unable to update palette:', err),
-    );
-  };
 
   const finish = (skipped: boolean) => {
     if (busy) return;
@@ -1313,14 +1037,6 @@ export function OnboardingScreen({onComplete}: {onComplete: () => void}) {
               <WelcomeStep />
             ) : (
               <>
-                {state.step === 'appearance' && (
-                  <AppearanceStep
-                    themeMode={themeMode}
-                    palette={palette}
-                    onSelectTheme={handleSelectTheme}
-                    onSelectPalette={handleSelectPalette}
-                  />
-                )}
                 {state.step === 'savings' && (
                   <SavingsStep
                     value={state.savingsMethod}
