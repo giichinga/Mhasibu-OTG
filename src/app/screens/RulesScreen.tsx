@@ -37,7 +37,7 @@ function NewBiller() {
       <AppTextInput
         value={name}
         onChangeText={setName}
-        placeholder="Name on the SMS, e.g. IFORD"
+        placeholder="Name on the SMS, e.g. John Owino, Dukamart"
         placeholderTextColor={t.sub}
         style={{
           color: t.text,
