@@ -34,7 +34,6 @@ import {
   CheckGlyph,
   FannedInsightsVector,
   GoalsHeroVector,
-  ModeGlyph,
   SaccoHeroVector,
   ThemeCelestialVector,
   WelcomeRibbonMark,
@@ -78,15 +77,13 @@ const BANK_BRANDS: Partial<Record<KenyanBank, BankBrandMeta>> = {
 const THEME_MODES: {
   value: ThemeMode;
   label: string;
-  glyph: 'light' | 'dark' | 'amoled' | 'system' | 'brand';
-  dotColor?: string;
 }[] = [
-  {value: 'light', label: 'Light', glyph: 'light'},
-  {value: 'dark', label: 'Dark', glyph: 'dark'},
-  {value: 'amoled', label: 'AMOLED', glyph: 'amoled'},
-  {value: 'system', label: 'System', glyph: 'system'},
-  {value: 'safaricom', label: 'Safaricom', glyph: 'brand', dotColor: '#30A846'},
-  {value: 'airtel', label: 'Airtel', glyph: 'brand', dotColor: '#E31E24'},
+  {value: 'light', label: 'Light'},
+  {value: 'dark', label: 'Dark'},
+  {value: 'amoled', label: 'Pure Black'},
+  {value: 'system', label: 'System'},
+  {value: 'safaricom', label: 'Safaricom'},
+  {value: 'airtel', label: 'Airtel'},
 ];
 
 const QUICK_BANKS: {label: string; bank: KenyanBank}[] = [
@@ -106,13 +103,12 @@ const POPULAR_SACCOS = [
 const SAVINGS_OPTIONS: {
   value: SavingsMethod;
   title: string;
-  hint: string;
 }[] = [
-  {value: 'mshwari', title: 'M-Shwari', hint: 'Mobile savings'},
-  {value: 'bank', title: 'Bank account', hint: 'Kenyan bank'},
-  {value: 'sacco', title: 'SACCO', hint: 'Cooperative'},
-  {value: 'none', title: 'Not saving yet', hint: 'Daily spending only'},
-  {value: 'not-specified', title: 'Decide later', hint: 'Skip preference'},
+  {value: 'mshwari', title: 'M-Shwari'},
+  {value: 'bank', title: 'Bank account'},
+  {value: 'sacco', title: 'SACCO'},
+  {value: 'none', title: 'Not saving yet'},
+  {value: 'not-specified', title: 'Decide later'},
 ];
 
 function stepsFor(method: SavingsMethod | null): Step[] {
@@ -263,11 +259,13 @@ function OptionPill({
   hint,
   selected,
   onPress,
+  showIndicator = true,
 }: {
   title: string;
   hint?: string;
   selected: boolean;
   onPress: () => void;
+  showIndicator?: boolean;
 }) {
   const t = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
@@ -313,39 +311,41 @@ function OptionPill({
           style={{color: selected ? activeInk : t.text}}>
           {title}
         </T>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
-          {hint ? (
-            <T
-              size={12}
-              style={{
-                color: selected ? activeInk : t.sub,
-                opacity: selected ? 0.82 : 1,
-              }}>
-              {hint}
-            </T>
-          ) : null}
-          <View
-            style={{
-              width: 20,
-              height: 20,
-              borderRadius: 10,
-              borderWidth: 1.5,
-              borderColor: selected ? activeInk : t.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            {selected ? (
-              <View
+        {showIndicator ? (
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+            {hint ? (
+              <T
+                size={12}
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: activeInk,
-                }}
-              />
+                  color: selected ? activeInk : t.sub,
+                  opacity: selected ? 0.82 : 1,
+                }}>
+                {hint}
+              </T>
             ) : null}
+            <View
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: 10,
+                borderWidth: 1.5,
+                borderColor: selected ? activeInk : t.border,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              {selected ? (
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: activeInk,
+                  }}
+                />
+              ) : null}
+            </View>
           </View>
-        </View>
+        ) : null}
       </Pressable>
     </Animated.View>
   );
@@ -510,7 +510,6 @@ function AppearanceStep({
         }}>
         {THEME_MODES.map(item => {
           const selected = themeMode === item.value;
-          const glyphColor = selected ? activeInk : item.dotColor ?? t.text;
           return (
             <Pressable
               key={item.value}
@@ -523,7 +522,6 @@ function AppearanceStep({
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 7,
                 paddingVertical: 12,
                 paddingHorizontal: 10,
                 borderRadius: 16,
@@ -536,7 +534,6 @@ function AppearanceStep({
                 shadowOffset: {width: 0, height: 3},
                 elevation: selected ? 2 : 1,
               }}>
-              <ModeGlyph kind={item.glyph} color={glyphColor} size={15} />
               <T
                 bold={selected}
                 size={12}
@@ -683,9 +680,9 @@ function SavingsStep({
         <OptionPill
           key={opt.value}
           title={opt.title}
-          hint={opt.hint}
           selected={value === opt.value}
           onPress={() => onChange(opt.value)}
+          showIndicator={false}
         />
       ))}
     </View>
@@ -733,7 +730,7 @@ function BankOptionPill({
           justifyContent: 'space-between',
           paddingVertical: 11,
           paddingLeft: 12,
-          paddingRight: 18,
+          paddingRight: 12,
           marginBottom: 10,
           borderRadius: 20,
           backgroundColor: selected ? highlight : t.card,
@@ -791,28 +788,6 @@ function BankOptionPill({
             style={{flex: 1, color: selected ? activeInk : t.text}}>
             {title}
           </T>
-        </View>
-
-        <View
-          style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
-            borderWidth: 1.5,
-            borderColor: selected ? activeInk : t.border,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          {selected ? (
-            <View
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: activeInk,
-              }}
-            />
-          ) : null}
         </View>
       </Pressable>
     </Animated.View>
