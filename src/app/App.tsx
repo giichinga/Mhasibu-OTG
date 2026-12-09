@@ -15,6 +15,7 @@ import { ReportScreen } from './screens/ReportScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { SectionScreen } from './screens/SectionScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import {StatsScreen} from './screens/StatsScreen';
 import { ToolsScreen } from './screens/ToolsScreen';
 import { UnparsedScreen } from './screens/UnparsedScreen';
 import { OnboardingScreen } from './onboarding/OnboardingScreen';
@@ -46,6 +47,7 @@ interface ScreenProps {
 const SCREENS: { [K in Route['name']]: (p: ScreenProps) => React.ReactElement } = {
   home: (p) => <ReportScreen go={p.go} />,
   activity: (p) => <ActivityScreen back={p.back} />,
+  stats: (p) => <StatsScreen back={p.back} />,
   labels: (p) => <LabelsScreen back={p.back} />,
   settings: (p) => <SettingsScreen go={p.go} back={p.back} />,
   tools: (p) => <ToolsScreen back={p.back} />,

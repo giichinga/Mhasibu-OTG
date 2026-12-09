@@ -201,4 +201,23 @@ describe('colorFor', () => {
       paletteColorFor('Savings', '#5B7FE8', false),
     );
   });
+
+  it('uses the supplied theme ring colours consistently', () => {
+    const ringColors = ['#35A839', '#E62634', '#18B7D0'];
+    const color = ringCategoryColor(
+      'Groceries',
+      true,
+      '#35A839',
+      false,
+      ringColors,
+    );
+
+    expect(ringColors).toContain(color);
+    expect(
+      ringCategoryColor('Groceries', true, '#35A839', false, ringColors),
+    ).toBe(color);
+    expect(
+      ringCategoryColor('Groceries', false, '#35A839', false, ringColors),
+    ).toBe(colorFor('Groceries'));
+  });
 });

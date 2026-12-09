@@ -4,6 +4,7 @@ import type { SectionId } from '../core/settings';
 export type Route =
   | { name: 'home' }
   | { name: 'activity' }
+  | { name: 'stats' }
   | { name: 'labels' }
   | { name: 'settings' }
   | { name: 'tools' }

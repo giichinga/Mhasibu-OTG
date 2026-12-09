@@ -24,19 +24,29 @@ const STROKE = {
   fill: 'none',
 } as const;
 
-const SHAPES: Record<IconName, (c: string) => React.ReactNode> = {
-  report: c => (
+const SHAPES: Record<IconName, (c: string, d: string) => React.ReactNode> = {
+  report: (c, d) => (
     <>
       <Circle cx={12} cy={12} r={9} stroke={c} {...STROKE} />
-      <Path d="M12 3v9h9" stroke={c} {...STROKE} />
+      <Path d="M12 3v9h9" stroke={d} {...STROKE} />
     </>
   ),
-  list: c => <Path d="M4 7h16M4 12h16M4 17h10" stroke={c} {...STROKE} />,
-  tag: c => <Path d="M3 12l9-9h8v8l-9 9z" stroke={c} {...STROKE} />,
-  more: c => (
+  list: (c, d) => (
+    <>
+      <Path d="M4 7h16M4 12h16" stroke={c} {...STROKE} />
+      <Path d="M4 17h10" stroke={d} {...STROKE} />
+    </>
+  ),
+  tag: (c, d) => (
+    <>
+      <Path d="M3 12l9-9h8v8l-9 9z" stroke={c} {...STROKE} />
+      <Circle cx={15.5} cy={8.5} r={1.4} fill={d} />
+    </>
+  ),
+  more: (c, d) => (
     <>
       <Circle cx={5} cy={12} r={1.8} fill={c} />
-      <Circle cx={12} cy={12} r={1.8} fill={c} />
+      <Circle cx={12} cy={12} r={1.8} fill={d} />
       <Circle cx={19} cy={12} r={1.8} fill={c} />
     </>
   ),
@@ -70,9 +80,9 @@ const SHAPES: Record<IconName, (c: string) => React.ReactNode> = {
       <Path d="M15.5 15.5L21 21" stroke={c} {...STROKE} />
     </>
   ),
-  settings: c => (
+  settings: (c, d) => (
     <>
-      <Circle cx={12} cy={12} r={3} stroke={c} {...STROKE} />
+      <Circle cx={12} cy={12} r={3} stroke={d} {...STROKE} />
       <Path
         d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
         stroke={c}
@@ -80,32 +90,39 @@ const SHAPES: Record<IconName, (c: string) => React.ReactNode> = {
       />
     </>
   ),
-  rules: c => (
-    <Path
-      d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"
-      stroke={c}
-      {...STROKE}
-    />
+  rules: (c, d) => (
+    <>
+      <Path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" stroke={c} {...STROKE} />
+      <Path d="M1 14h6M9 8h6M17 16h6" stroke={d} {...STROKE} />
+    </>
   ),
-  mail: c => (
+  mail: (c, d) => (
     <>
       <Path
         d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
         stroke={c}
         {...STROKE}
       />
-      <Path d="M22 6l-10 7L2 6" stroke={c} {...STROKE} />
+      <Path d="M22 6l-10 7L2 6" stroke={d} {...STROKE} />
     </>
   ),
-  refresh: c => (
-    <Path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" stroke={c} {...STROKE} />
+  refresh: (c, d) => (
+    <>
+      <Path d="M20 12a8 8 0 1 1-2.3-5.7" stroke={c} {...STROKE} />
+      <Path d="M20 4v5h-5" stroke={d} {...STROKE} />
+    </>
   ),
 };
 
-export function Icon(props: {name: IconName; color: string; size: number}) {
+export function Icon(props: {
+  name: IconName;
+  color: string;
+  size: number;
+  detail?: string;
+}) {
   return (
     <Svg width={props.size} height={props.size} viewBox="0 0 24 24">
-      {SHAPES[props.name](props.color)}
+      {SHAPES[props.name](props.color, props.detail ?? props.color)}
     </Svg>
   );
 }

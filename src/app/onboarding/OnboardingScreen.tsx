@@ -1,36 +1,146 @@
-import React, {useMemo, useState} from 'react';
-import {Alert, Image, Pressable, ScrollView, View} from 'react-native';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+
+import {
+  ActivityIndicator,
+  Alert,
+  Animated,
+  BackHandler,
+  Easing,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  useColorScheme,
+  View,
+} from 'react-native';
+import type {SvgProps} from 'react-native-svg';
 import type {FinanceEngine} from '../../core/engine';
 import {banksWithPrefix, type KenyanBank} from '../../core/settings/banks';
 import type {SettingValues} from '../../core/settings/types';
-import {useEngine} from '../engineContext';
+import {useEngine, useSettings} from '../engineContext';
 import {AppTextInput, T} from '../ui/kit';
 import {Icon} from '../ui/icons';
-import {space, useTheme} from '../ui/theme';
-import bankIllustration from '../ui/vectors/bank-vector.jpg';
-import savingsIllustration from '../ui/vectors/savings-vector.png';
-import welcomeIllustration from '../ui/vectors/welcome-vector.jpg';
+import EquityLogo from '../ui/icons/equity-group-holdings--big.svg';
+import ImLogo from '../ui/icons/i-and-m-holdings--big.svg';
+import KcbLogo from '../ui/icons/kcb-group--big.svg';
+import StanChartLogo from '../ui/icons/standard-chartered-bank-kenya--big.svg';
+import {space, THEMES, THEME_OPTIONS, useTheme} from '../ui/theme';
+import {
+  AmbientBackdrop,
+  ArrowRightGlyph,
+  BankHeroVector,
+  type CelestialMode,
+  CheckGlyph,
+  FannedInsightsVector,
+  GoalsHeroVector,
+  ModeGlyph,
+  SaccoHeroVector,
+  ThemeCelestialVector,
+  WelcomeRibbonMark,
+} from './OnboardingVectors';
 
+type ThemeMode = SettingValues['display.theme'];
+type PaletteId = SettingValues['display.palette'];
 type SavingsMethod = SettingValues['profile.savingsMethod'];
-type Step = 'welcome' | 'savings' | 'bank' | 'sacco' | 'count';
+type Step = 'welcome' | 'appearance' | 'savings' | 'bank' | 'sacco' | 'count';
 type CountChoice = 'yes' | 'no';
+
+interface HeadlinePart {
+  text: string;
+  bold?: boolean;
+}
+
+interface BankBrandMeta {
+  Logo: React.ComponentType<SvgProps>;
+  brandColor: string;
+}
+
+const BANK_BRANDS: Partial<Record<KenyanBank, BankBrandMeta>> = {
+  'Equity Bank Kenya': {
+    Logo: EquityLogo,
+    brandColor: '#A31D21',
+  },
+  'KCB Bank Kenya (Kenya Commercial Bank)': {
+    Logo: KcbLogo,
+    brandColor: '#84BD3A',
+  },
+  'I&M Bank': {
+    Logo: ImLogo,
+    brandColor: '#0E5AA7',
+  },
+  'Standard Chartered Bank Kenya': {
+    Logo: StanChartLogo,
+    brandColor: '#0473EA',
+  },
+};
+
+const THEME_MODES: {
+  value: ThemeMode;
+  label: string;
+  glyph: 'light' | 'dark' | 'amoled' | 'system' | 'brand';
+  dotColor?: string;
+}[] = [
+  {value: 'light', label: 'Light', glyph: 'light'},
+  {value: 'dark', label: 'Dark', glyph: 'dark'},
+  {value: 'amoled', label: 'AMOLED', glyph: 'amoled'},
+  {value: 'system', label: 'System', glyph: 'system'},
+  {value: 'safaricom', label: 'Safaricom', glyph: 'brand', dotColor: '#30A846'},
+  {value: 'airtel', label: 'Airtel', glyph: 'brand', dotColor: '#E31E24'},
+];
 
 const QUICK_BANKS: {label: string; bank: KenyanBank}[] = [
   {label: 'Equity Bank', bank: 'Equity Bank Kenya'},
+  {label: 'KCB Bank', bank: 'KCB Bank Kenya (Kenya Commercial Bank)'},
   {label: 'I&M Bank', bank: 'I&M Bank'},
-  {label: 'Standard Chartered Bank', bank: 'Standard Chartered Bank Kenya'},
-  {
-    label: 'KCB Bank',
-    bank: 'KCB Bank Kenya (Kenya Commercial Bank)',
-  },
+  {label: 'Standard Chartered', bank: 'Standard Chartered Bank Kenya'},
+];
+
+const POPULAR_SACCOS = [
+  'Stima SACCO',
+  'Mwalimu National',
+  'Harambee SACCO',
+  'Safaricom SACCO',
+];
+
+const SAVINGS_OPTIONS: {
+  value: SavingsMethod;
+  title: string;
+  hint: string;
+}[] = [
+  {value: 'mshwari', title: 'M-Shwari', hint: 'Mobile savings'},
+  {value: 'bank', title: 'Bank account', hint: 'Kenyan bank'},
+  {value: 'sacco', title: 'SACCO', hint: 'Cooperative'},
+  {value: 'none', title: 'Not saving yet', hint: 'Daily spending only'},
+  {value: 'not-specified', title: 'Decide later', hint: 'Skip preference'},
 ];
 
 function stepsFor(method: SavingsMethod | null): Step[] {
   const institutionStep =
     method === 'bank' ? 'bank' : method === 'sacco' ? 'sacco' : null;
   return institutionStep
-    ? ['welcome', 'savings', institutionStep, 'count']
-    : ['welcome', 'savings', 'count'];
+    ? ['welcome', 'appearance', 'savings', institutionStep, 'count']
+    : ['welcome', 'appearance', 'savings', 'count'];
+}
+
+function resolveCelestialMode(
+  mode: ThemeMode,
+  systemScheme: 'light' | 'dark' | null | undefined,
+): CelestialMode {
+  if (mode === 'amoled') return 'stars';
+  if (mode === 'dark') return 'moon';
+  if (mode === 'system') return systemScheme === 'dark' ? 'moon' : 'sun';
+  return 'sun';
+}
+
+function inkOn(hex: string): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#FFFFFF';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? '#111318' : '#FFFFFF';
 }
 
 async function saveSetting(
@@ -42,318 +152,504 @@ async function saveSetting(
   if (!result.ok) throw new Error(result.reason);
 }
 
-function ProgressMeter({current, total}: {current: number; total: number}) {
-  const t = useTheme();
+/* -------------------------------------------------------------------------- */
+/*  Signature Editorial Primitives                                            */
+/* -------------------------------------------------------------------------- */
+
+function MixedHeadline({
+  parts,
+  size = 32,
+  center = false,
+}: {
+  parts: HeadlinePart[];
+  size?: number;
+  center?: boolean;
+}) {
   return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel="Onboarding progress"
-      accessibilityValue={{min: 0, max: total, now: current}}
+    <T
+      size={size}
       style={{
-        height: 5,
-        borderRadius: 4,
-        overflow: 'hidden',
-        backgroundColor: t.faint,
+        lineHeight: size * 1.2,
+        letterSpacing: -0.7,
+        textAlign: center ? 'center' : 'left',
       }}>
-      <View
-        style={{
-          width: `${(current / total) * 100}%`,
-          height: '100%',
-          backgroundColor: t.accent,
-        }}
-      />
-    </View>
+      {parts.map((part, index) => (
+        <T
+          key={index}
+          bold={part.bold}
+          size={size}
+          style={{
+            lineHeight: size * 1.2,
+            letterSpacing: -0.7,
+            fontWeight: part.bold ? '800' : '300',
+          }}>
+          {part.text}
+        </T>
+      ))}
+    </T>
   );
 }
 
-function BackAction({onPress}: {onPress: () => void}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Go to previous step"
-      style={{width: 42, height: 42, justifyContent: 'center'}}>
-      <Icon name="back" color={t.text} size={22} />
-    </Pressable>
-  );
-}
-
-function SkipAction({
+function RingedCircleButton({
   onPress,
   disabled,
+  busy,
+  isFinal,
+  accessibilityLabel,
 }: {
   onPress: () => void;
-  disabled: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+  isFinal?: boolean;
+  accessibilityLabel: string;
 }) {
   const t = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      style={{minWidth: 42, alignItems: 'flex-end', paddingVertical: 10}}>
-      <T style={{color: t.accent}}>Skip</T>
-    </Pressable>
-  );
-}
+  const scale = useRef(new Animated.Value(1)).current;
+  const ink = inkOn(t.accent);
 
-function ProgressHeader({
-  step,
-  current,
-  total,
-  onBack,
-  onSkip,
-  busy,
-}: {
-  step: Step;
-  current: number;
-  total: number;
-  onBack: () => void;
-  onSkip: () => void;
-  busy: boolean;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: space.lg,
-        paddingTop: space.sm,
-      }}>
-      {step === 'welcome' ? (
-        <View style={{width: 42}} />
-      ) : (
-        <BackAction onPress={onBack} />
-      )}
-      <View style={{flex: 1, marginHorizontal: space.sm}}>
-        <ProgressMeter current={current} total={total} />
-        <T sub size={10} style={{marginTop: 5}}>
-          STEP {current} OF {total}
-        </T>
-      </View>
-      <SkipAction onPress={onSkip} disabled={busy} />
-    </View>
-  );
-}
+  const animate = (toValue: number) => {
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: true,
+      speed: 40,
+      bounciness: 7,
+    }).start();
+  };
 
-function StepHeading({title, subtitle}: {title: string; subtitle: string}) {
   return (
-    <View style={{marginBottom: space.lg}}>
-      <T bold size={30} style={{lineHeight: 36}}>
-        {title}
-      </T>
-      <T sub style={{marginTop: space.sm, lineHeight: 21}}>
-        {subtitle}
-      </T>
-    </View>
-  );
-}
-
-function Illustration({
-  source,
-  height,
-}: {
-  source: typeof welcomeIllustration;
-  height: number;
-}) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        height,
-        backgroundColor: t.card,
-        borderRadius: 22,
-        marginBottom: space.lg,
-        overflow: 'hidden',
-      }}>
-      <Image
-        source={source}
-        resizeMode="contain"
-        style={{width: '100%', height: '100%'}}
-      />
-    </View>
-  );
-}
-
-function OfflineNotice() {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: space.md,
-        borderRadius: 16,
-        backgroundColor: t.faint,
-      }}>
-      <View
+    <Animated.View style={{transform: [{scale}]}}>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled || busy}
+        onPressIn={() => !disabled && !busy && animate(0.92)}
+        onPressOut={() => animate(1)}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{disabled: Boolean(disabled || busy)}}
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 13,
-          backgroundColor: t.card,
+          width: 66,
+          height: 66,
+          borderRadius: 33,
+          borderWidth: 1.5,
+          borderColor: disabled ? t.border : t.accent,
           alignItems: 'center',
           justifyContent: 'center',
-          marginRight: space.md,
+          opacity: disabled ? 0.45 : 1,
         }}>
-        <Icon name="info" color={t.accent} size={20} />
-      </View>
-      <View style={{flex: 1}}>
-        <T bold>100% offline</T>
-        <T sub size={12} style={{marginTop: 3}}>
-          Your financial data stays on this device. Nothing is sent to a server.
-        </T>
-      </View>
-    </View>
+        <View
+          style={{
+            width: 54,
+            height: 54,
+            borderRadius: 27,
+            backgroundColor: disabled ? t.faint : t.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          {busy ? (
+            <ActivityIndicator size="small" color={ink} />
+          ) : isFinal ? (
+            <CheckGlyph color={disabled ? t.sub : ink} />
+          ) : (
+            <ArrowRightGlyph color={disabled ? t.sub : ink} />
+          )}
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
-function WelcomeStep() {
-  const t = useTheme();
-  return (
-    <View>
-      <T
-        bold
-        size={11}
-        style={{color: t.accent, letterSpacing: 1.2, marginBottom: space.sm}}>
-        PRIVATE FINANCES, MADE SIMPLE
-      </T>
-      <StepHeading
-        title="Welcome to Mhasibu"
-        subtitle="Your personal finance analyzer. Understand your money, your way."
-      />
-      <Illustration source={welcomeIllustration} height={190} />
-      <OfflineNotice />
-      <T sub size={13} style={{lineHeight: 20, marginTop: space.lg}}>
-        We’ll ask a few quick questions to personalize your experience. You can
-        skip setup at any time.
-      </T>
-    </View>
-  );
-}
-
-function ChoiceBadge({symbol, selected}: {symbol: string; selected: boolean}) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        width: 40,
-        height: 40,
-        borderRadius: 14,
-        backgroundColor: selected ? t.accent : t.faint,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: space.md,
-      }}>
-      <T bold style={{color: selected ? t.card : t.accent}}>
-        {symbol}
-      </T>
-    </View>
-  );
-}
-
-function ChoiceIndicator({selected}: {selected: boolean}) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        borderWidth: 1.5,
-        borderColor: selected ? t.accent : t.border,
-        backgroundColor: selected ? t.accent : 'transparent',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-      {selected ? (
-        <T size={12} bold style={{color: t.card}}>
-          ✓
-        </T>
-      ) : null}
-    </View>
-  );
-}
-
-function ChoiceCard({
-  symbol,
+function OptionPill({
   title,
-  description,
+  hint,
   selected,
   onPress,
 }: {
-  symbol: string;
   title: string;
-  description: string;
+  hint?: string;
   selected: boolean;
   onPress: () => void;
 }) {
   const t = useTheme();
+  const scale = useRef(new Animated.Value(1)).current;
+  const activeInk = inkOn(t.accent);
+
+  const animate = (toValue: number) => {
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: true,
+      speed: 42,
+      bounciness: 6,
+    }).start();
+  };
+
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{selected}}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: space.md,
-        marginBottom: space.sm,
-        borderRadius: 16,
-        backgroundColor: selected ? t.faint : t.card,
-        borderColor: selected ? t.accent : t.border,
-        borderWidth: selected ? 1.5 : 1,
-      }}>
-      <ChoiceBadge symbol={symbol} selected={selected} />
-      <View style={{flex: 1}}>
-        <T bold>{title}</T>
-        <T sub size={12} style={{marginTop: 2}}>
-          {description}
+    <Animated.View style={{transform: [{scale}]}}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => animate(0.98)}
+        onPressOut={() => animate(1)}
+        accessibilityRole="radio"
+        accessibilityState={{selected}}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingVertical: 15,
+          paddingHorizontal: 18,
+          marginBottom: 10,
+          borderRadius: 20,
+          backgroundColor: selected ? t.accent : t.card,
+          borderWidth: t.dark && !selected ? 1 : 0,
+          borderColor: t.border,
+          shadowColor: '#000',
+          shadowOpacity: selected ? 0.12 : 0.03,
+          shadowRadius: 12,
+          shadowOffset: {width: 0, height: 4},
+          elevation: selected ? 3 : 1,
+        }}>
+        <T
+          bold={selected}
+          size={15}
+          style={{color: selected ? activeInk : t.text}}>
+          {title}
         </T>
-      </View>
-      <ChoiceIndicator selected={selected} />
-    </Pressable>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+          {hint ? (
+            <T
+              size={12}
+              style={{
+                color: selected ? activeInk : t.sub,
+                opacity: selected ? 0.82 : 1,
+              }}>
+              {hint}
+            </T>
+          ) : null}
+          <View
+            style={{
+              width: 20,
+              height: 20,
+              borderRadius: 10,
+              borderWidth: 1.5,
+              borderColor: selected ? activeInk : t.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            {selected ? (
+              <View
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: activeInk,
+                }}
+              />
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
-const SAVINGS_OPTIONS: {
-  value: SavingsMethod;
-  symbol: string;
-  title: string;
-  description: string;
-}[] = [
-  {
-    value: 'none',
-    symbol: '—',
-    title: 'No',
-    description: 'I don’t currently save',
-  },
-  {
-    value: 'sacco',
-    symbol: 'S',
-    title: 'Yes, in a SACCO',
-    description: 'I save with a SACCO',
-  },
-  {
-    value: 'bank',
-    symbol: 'B',
-    title: 'Yes, in a bank',
-    description: 'I save in a bank account',
-  },
-  {
-    value: 'mshwari',
-    symbol: 'M',
-    title: 'Yes, in M-Shwari',
-    description: 'I save with M-Shwari',
-  },
-  {
-    value: 'not-specified',
-    symbol: '…',
-    title: 'Skip this question',
-    description: 'I’ll decide later',
-  },
-];
+function StepSlide({
+  stepKey,
+  direction,
+  children,
+}: {
+  stepKey: string;
+  direction: 1 | -1;
+  children: React.ReactNode;
+}) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateX = useRef(new Animated.Value(direction * 26)).current;
+
+  useEffect(() => {
+    opacity.setValue(0);
+    translateX.setValue(direction * 26);
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateX, {
+        toValue: 0,
+        tension: 90,
+        friction: 13,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [stepKey, direction, opacity, translateX]);
+
+  return (
+    <Animated.View style={{flex: 1, opacity, transform: [{translateX}]}}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Screens                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function WelcomeStep() {
+  return (
+    <View style={{flex: 1, justifyContent: 'center'}}>
+      <WelcomeRibbonMark />
+
+      <View style={{paddingBottom: 48, paddingRight: 20}}>
+        <MixedHeadline
+          size={38}
+          parts={[
+            {text: 'Empower', bold: true},
+            {text: '\nYourself With\n', bold: false},
+            {text: 'Clear', bold: true},
+            {text: '\nFinances', bold: false},
+          ]}
+        />
+        <T sub size={14} style={{marginTop: 14, lineHeight: 21, maxWidth: 270}}>
+          100% offline money insights. Private on your device, built around how
+          you save.
+        </T>
+      </View>
+    </View>
+  );
+}
+
+function TrademarkDisclaimer({highlighted}: {highlighted: boolean}) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        marginTop: 14,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        borderRadius: 14,
+        backgroundColor: highlighted ? t.faint : 'transparent',
+        borderWidth: highlighted ? 1 : 0,
+        borderColor: t.border,
+      }}>
+      <T
+        sub
+        size={11}
+        style={{
+          lineHeight: 16,
+          textAlign: 'center',
+          opacity: highlighted ? 1 : 0.85,
+        }}>
+        “Safaricom” and “Airtel”, together with their respective brand colours,
+        are trademarks of Safaricom PLC and Airtel Networks Kenya Limited. This
+        app is independent and is not affiliated with, endorsed by, or sponsored
+        by either company.
+      </T>
+    </View>
+  );
+}
+
+function AppearanceStep({
+  themeMode,
+  palette,
+  onSelectTheme,
+  onSelectPalette,
+}: {
+  themeMode: ThemeMode;
+  palette: PaletteId;
+  onSelectTheme: (mode: ThemeMode) => void;
+  onSelectPalette: (palette: PaletteId) => void;
+}) {
+  const t = useTheme();
+  const systemScheme = useColorScheme();
+  const celestialMode = resolveCelestialMode(themeMode, systemScheme);
+  const activeInk = inkOn(t.accent);
+  const paletteIgnored =
+    themeMode === 'amoled' ||
+    themeMode === 'safaricom' ||
+    themeMode === 'airtel';
+  const isCarrierBrand = themeMode === 'safaricom' || themeMode === 'airtel';
+  const activePaletteMeta =
+    THEME_OPTIONS.find(opt => opt.id === palette) ?? THEME_OPTIONS[0];
+
+  return (
+    <View>
+      <View style={{marginBottom: 6}}>
+        <ThemeCelestialVector mode={celestialMode} />
+      </View>
+
+      <View style={{marginBottom: 18}}>
+        <MixedHeadline
+          size={30}
+          center
+          parts={[
+            {text: 'Choose', bold: true},
+            {text: ' Your\nVisual ', bold: false},
+            {text: 'Style', bold: true},
+          ]}
+        />
+        <T
+          sub
+          size={13}
+          style={{marginTop: 6, textAlign: 'center', lineHeight: 19}}>
+          Switch between daylight, night, or pure AMOLED stars.
+        </T>
+      </View>
+
+      <T
+        sub
+        bold
+        size={11}
+        style={{letterSpacing: 0.8, marginBottom: 8, marginLeft: 2}}>
+        COLOUR MODE
+      </T>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 8,
+          marginBottom: 20,
+        }}>
+        {THEME_MODES.map(item => {
+          const selected = themeMode === item.value;
+          const glyphColor = selected ? activeInk : item.dotColor ?? t.text;
+          return (
+            <Pressable
+              key={item.value}
+              onPress={() => onSelectTheme(item.value)}
+              accessibilityRole="radio"
+              accessibilityState={{selected}}
+              style={{
+                width: '31.5%',
+                flexGrow: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 7,
+                paddingVertical: 12,
+                paddingHorizontal: 10,
+                borderRadius: 16,
+                backgroundColor: selected ? t.accent : t.card,
+                borderWidth: t.dark && !selected ? 1 : 0,
+                borderColor: t.border,
+                shadowColor: '#000',
+                shadowOpacity: selected ? 0.12 : 0.03,
+                shadowRadius: 8,
+                shadowOffset: {width: 0, height: 3},
+                elevation: selected ? 2 : 1,
+              }}>
+              <ModeGlyph kind={item.glyph} color={glyphColor} size={15} />
+              <T
+                bold={selected}
+                size={12}
+                style={{color: selected ? activeInk : t.text}}>
+                {item.label}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 10,
+          paddingHorizontal: 2,
+        }}>
+        <T sub bold size={11} style={{letterSpacing: 0.8}}>
+          COLOUR PALETTE
+        </T>
+        <T sub size={11}>
+          {paletteIgnored
+            ? `Included in ${
+                themeMode === 'amoled'
+                  ? 'AMOLED'
+                  : themeMode === 'safaricom'
+                  ? 'Safaricom'
+                  : 'Airtel'
+              }`
+            : `${activePaletteMeta.label} · ${activePaletteMeta.description}`}
+        </T>
+      </View>
+
+      <View
+        pointerEvents={paletteIgnored ? 'none' : 'auto'}
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          paddingVertical: 14,
+          paddingHorizontal: 14,
+          borderRadius: 22,
+          backgroundColor: t.card,
+          borderWidth: t.dark ? 1 : 0,
+          borderColor: t.border,
+          opacity: paletteIgnored ? 0.35 : 1,
+          shadowColor: '#000',
+          shadowOpacity: 0.03,
+          shadowRadius: 10,
+          shadowOffset: {width: 0, height: 3},
+          elevation: 1,
+        }}>
+        {THEME_OPTIONS.map(option => {
+          const paletteSet =
+            THEMES[option.id as keyof typeof THEMES] ?? THEMES.default;
+          const swatchAccent = t.dark
+            ? paletteSet.dark.accent
+            : paletteSet.light.accent;
+          const swatchBg = t.dark ? paletteSet.dark.bg : paletteSet.light.bg;
+          const isSelected = !paletteIgnored && palette === option.id;
+
+          return (
+            <Pressable
+              key={option.id}
+              onPress={() => onSelectPalette(option.id as PaletteId)}
+              accessibilityRole="radio"
+              accessibilityLabel={`${option.label} palette`}
+              accessibilityState={{
+                selected: isSelected,
+                disabled: paletteIgnored,
+              }}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                padding: 3,
+                borderWidth: 2,
+                borderColor: isSelected ? swatchAccent : 'transparent',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: swatchAccent,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 1,
+                  borderColor: swatchBg,
+                }}>
+                {isSelected ? (
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: inkOn(swatchAccent),
+                    }}
+                  />
+                ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <TrademarkDisclaimer highlighted={isCarrierBrand} />
+    </View>
+  );
+}
 
 function SavingsStep({
   value,
@@ -362,205 +658,164 @@ function SavingsStep({
   value: SavingsMethod | null;
   onChange: (value: SavingsMethod) => void;
 }) {
+  const t = useTheme();
   return (
     <View>
-      <StepHeading
-        title="Do you save money?"
-        subtitle="This helps us make your spending and savings reports more useful."
-      />
-      <Illustration source={savingsIllustration} height={145} />
-      {SAVINGS_OPTIONS.map(option => (
-        <ChoiceCard
-          key={option.value}
-          symbol={option.symbol}
-          title={option.title}
-          description={option.description}
-          selected={value === option.value}
-          onPress={() => onChange(option.value)}
+      <View style={{marginBottom: 14}}>
+        <FannedInsightsVector inkOnAccent={inkOn(t.accent)} />
+      </View>
+
+      <View style={{marginBottom: 18}}>
+        <MixedHeadline
+          size={30}
+          parts={[
+            {text: 'Elevate', bold: true},
+            {text: ' Your Saving\nWith ', bold: false},
+            {text: 'Smart Tracking', bold: true},
+          ]}
+        />
+        <T sub size={13} style={{marginTop: 6, lineHeight: 19}}>
+          Where do you usually set money aside?
+        </T>
+      </View>
+
+      {SAVINGS_OPTIONS.map(opt => (
+        <OptionPill
+          key={opt.value}
+          title={opt.title}
+          hint={opt.hint}
+          selected={value === opt.value}
+          onPress={() => onChange(opt.value)}
         />
       ))}
     </View>
   );
 }
 
-function BankQuickPicks({
-  selected,
-  onSelect,
-}: {
-  selected: KenyanBank | null;
-  onSelect: (bank: KenyanBank) => void;
-}) {
-  return (
-    <View>
-      {QUICK_BANKS.map(option => (
-        <ChoiceCard
-          key={option.bank}
-          symbol="B"
-          title={option.label}
-          description="Select this bank"
-          selected={selected === option.bank}
-          onPress={() => onSelect(option.bank)}
-        />
-      ))}
-    </View>
-  );
-}
-
-function BankSearchOption({
+function BankOptionPill({
+  title,
   bank,
   selected,
   onPress,
 }: {
+  title: string;
   bank: KenyanBank;
   selected: boolean;
   onPress: () => void;
 }) {
   const t = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{selected}}
-      style={{
-        padding: space.md,
-        marginBottom: space.xs,
-        borderRadius: 12,
-        backgroundColor: selected ? t.faint : t.card,
-        borderWidth: 1,
-        borderColor: selected ? t.accent : t.border,
-      }}>
-      <T>{bank}</T>
-    </Pressable>
-  );
-}
+  const scale = useRef(new Animated.Value(1)).current;
+  const brand = BANK_BRANDS[bank];
+  const Logo = brand?.Logo;
+  const highlight = brand?.brandColor ?? t.accent;
+  const activeInk = inkOn(highlight);
 
-function BankSearchResults({
-  query,
-  selected,
-  matches,
-  onSelect,
-}: {
-  query: string;
-  selected: KenyanBank | null;
-  matches: KenyanBank[];
-  onSelect: (bank: KenyanBank) => void;
-}) {
-  if (!query.trim()) {
-    return (
-      <T sub size={13}>
-        Only banks from the approved list can be selected.
-      </T>
-    );
-  }
-  if (!matches.length) {
-    return (
-      <T sub size={13}>
-        No bank starts with “{query}”. Choose a name from the approved list.
-      </T>
-    );
-  }
-  return (
-    <View>
-      {matches.map(bank => (
-        <BankSearchOption
-          key={bank}
-          bank={bank}
-          selected={selected === bank}
-          onPress={() => onSelect(bank)}
-        />
-      ))}
-    </View>
-  );
-}
+  const animate = (toValue: number) => {
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: true,
+      speed: 42,
+      bounciness: 6,
+    }).start();
+  };
 
-function BankSearch({
-  selected,
-  onSelect,
-}: {
-  selected: KenyanBank | null;
-  onSelect: (bank: KenyanBank | null) => void;
-}) {
-  const [query, setQuery] = useState('');
-  const matches = useMemo(() => banksWithPrefix(query), [query]);
   return (
-    <View>
-      <T bold style={{marginBottom: space.sm}}>
-        Search all banks
-      </T>
-      <BankSearchInput
-        value={query}
-        onChangeText={text => {
-          setQuery(text);
-          onSelect(null);
-        }}
-      />
-      <BankSearchResults
-        query={query}
-        selected={selected}
-        matches={matches}
-        onSelect={bank => {
-          setQuery(bank);
-          onSelect(bank);
-        }}
-      />
-    </View>
-  );
-}
+    <Animated.View style={{transform: [{scale}]}}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => animate(0.98)}
+        onPressOut={() => animate(1)}
+        accessibilityRole="radio"
+        accessibilityState={{selected}}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingVertical: 11,
+          paddingLeft: 12,
+          paddingRight: 18,
+          marginBottom: 10,
+          borderRadius: 20,
+          backgroundColor: selected ? highlight : t.card,
+          borderWidth: selected ? 1.5 : t.dark ? 1 : 0,
+          borderColor: selected ? highlight : t.border,
+          shadowColor: selected ? highlight : '#000',
+          shadowOpacity: selected ? 0.2 : 0.03,
+          shadowRadius: 12,
+          shadowOffset: {width: 0, height: 4},
+          elevation: selected ? 3 : 1,
+        }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            flex: 1,
+            paddingRight: 10,
+          }}>
+          {Logo ? (
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 11,
+                overflow: 'hidden',
+                marginRight: 13,
+                borderWidth: 1,
+                borderColor: selected ? 'rgba(255,255,255,0.35)' : t.border,
+              }}>
+              <Logo width={38} height={38} />
+            </View>
+          ) : (
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 11,
+                marginRight: 13,
+                backgroundColor: selected ? 'rgba(255,255,255,0.2)' : t.faint,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <T
+                bold
+                size={13}
+                style={{color: selected ? activeInk : t.accent}}>
+                {title.slice(0, 2).toUpperCase()}
+              </T>
+            </View>
+          )}
 
-function BankSearchInput({
-  value,
-  onChangeText,
-}: {
-  value: string;
-  onChangeText: (text: string) => void;
-}) {
-  const t = useTheme();
-  return (
-    <AppTextInput
-      value={value}
-      onChangeText={onChangeText}
-      placeholder="Start typing a bank name"
-      placeholderTextColor={t.sub}
-      autoCapitalize="words"
-      autoCorrect={false}
-      style={{
-        color: t.text,
-        backgroundColor: t.card,
-        borderColor: t.border,
-        borderWidth: 1,
-        borderRadius: 14,
-        padding: space.md,
-        marginBottom: space.sm,
-      }}
-    />
-  );
-}
+          <T
+            bold={selected}
+            size={15}
+            style={{flex: 1, color: selected ? activeInk : t.text}}>
+            {title}
+          </T>
+        </View>
 
-function BankSearchToggle({
-  searching,
-  onPress,
-}: {
-  searching: boolean;
-  onPress: () => void;
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={{
-        padding: space.md,
-        alignItems: 'center',
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: t.border,
-      }}>
-      <T style={{color: t.accent}}>
-        {searching
-          ? 'Choose a popular bank'
-          : 'Other bank · Search the full list'}
-      </T>
-    </Pressable>
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            borderWidth: 1.5,
+            borderColor: selected ? activeInk : t.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          {selected ? (
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: activeInk,
+              }}
+            />
+          ) : null}
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -571,24 +826,121 @@ function BankStep({
   selected: KenyanBank | null;
   onSelect: (bank: KenyanBank | null) => void;
 }) {
-  const [searching, setSearching] = useState(false);
-  const toggleSearch = () => {
-    onSelect(null);
-    setSearching(value => !value);
-  };
+  const t = useTheme();
+  const isCustomSelected = Boolean(
+    selected && !QUICK_BANKS.some(item => item.bank === selected),
+  );
+  const [query, setQuery] = useState(
+    isCustomSelected && selected ? selected : '',
+  );
+  const matches = useMemo(() => banksWithPrefix(query), [query]);
+  const showSearchResults = query.trim().length > 0;
+  const selectedBrandColor = selected
+    ? BANK_BRANDS[selected]?.brandColor
+    : undefined;
+
   return (
     <View>
-      <StepHeading
-        title="Which bank do you save with?"
-        subtitle="Choose a common bank or search the full list."
-      />
-      <Illustration source={bankIllustration} height={120} />
-      {searching ? (
-        <BankSearch selected={selected} onSelect={onSelect} />
+      <View style={{marginBottom: 10}}>
+        <BankHeroVector
+          brandAccent={selectedBrandColor}
+          inkOnAccent={inkOn(selectedBrandColor ?? t.accent)}
+        />
+      </View>
+
+      <View style={{marginBottom: 16}}>
+        <MixedHeadline
+          size={30}
+          parts={[
+            {text: 'Select', bold: true},
+            {text: ' Your\nSavings ', bold: false},
+            {text: 'Bank', bold: true},
+          ]}
+        />
+        <T sub size={13} style={{marginTop: 6}}>
+          Pick a popular bank or type to search all Kenyan banks.
+        </T>
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          backgroundColor: t.card,
+          borderRadius: 18,
+          borderWidth: t.dark ? 1 : 0,
+          borderColor: t.border,
+          paddingHorizontal: 16,
+          marginBottom: 14,
+          shadowColor: '#000',
+          shadowOpacity: 0.04,
+          shadowRadius: 10,
+          shadowOffset: {width: 0, height: 3},
+          elevation: 1,
+        }}>
+        <AppTextInput
+          value={query}
+          onChangeText={text => {
+            setQuery(text);
+            onSelect(null);
+          }}
+          placeholder="Search all Kenyan banks..."
+          placeholderTextColor={t.sub}
+          autoCapitalize="words"
+          autoCorrect={false}
+          style={{
+            flex: 1,
+            color: t.text,
+            paddingVertical: 14,
+            fontSize: 14,
+          }}
+        />
+        {query.length > 0 ? (
+          <Pressable
+            onPress={() => {
+              setQuery('');
+              onSelect(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Clear bank search"
+            style={{padding: 6}}>
+            <T sub bold size={13}>
+              Clear
+            </T>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {showSearchResults ? (
+        matches.length === 0 ? (
+          <T sub size={13} style={{paddingVertical: 12}}>
+            No approved bank starts with “{query}”.
+          </T>
+        ) : (
+          matches.map(bank => (
+            <BankOptionPill
+              key={bank}
+              title={bank}
+              bank={bank}
+              selected={selected === bank}
+              onPress={() => {
+                setQuery(bank);
+                onSelect(bank);
+              }}
+            />
+          ))
+        )
       ) : (
-        <BankQuickPicks selected={selected} onSelect={onSelect} />
+        QUICK_BANKS.map(item => (
+          <BankOptionPill
+            key={item.bank}
+            title={item.label}
+            bank={item.bank}
+            selected={selected === item.bank}
+            onPress={() => onSelect(item.bank)}
+          />
+        ))
       )}
-      <BankSearchToggle searching={searching} onPress={toggleSearch} />
     </View>
   );
 }
@@ -601,157 +953,168 @@ function SaccoStep({
   onChange: (value: string) => void;
 }) {
   const t = useTheme();
+  const trimmed = value.trim();
+  const activeInk = inkOn(t.accent);
+
   return (
     <View>
-      <StepHeading
-        title="Which SACCO do you save with?"
-        subtitle="Enter its name so we can personalize your savings reports."
-      />
-      <Illustration source={savingsIllustration} height={155} />
-      <T bold style={{marginBottom: space.sm}}>
-        SACCO name
-      </T>
-      <AppTextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder="e.g. Harambee SACCO"
-        placeholderTextColor={t.sub}
-        autoCapitalize="words"
-        autoCorrect={false}
-        maxLength={80}
-        returnKeyType="done"
+      <View style={{marginBottom: 12}}>
+        <SaccoHeroVector inkOnAccent={activeInk} />
+      </View>
+
+      <View style={{marginBottom: 18}}>
+        <MixedHeadline
+          size={30}
+          parts={[
+            {text: 'Name', bold: true},
+            {text: ' Your\nSavings ', bold: false},
+            {text: 'SACCO', bold: true},
+          ]}
+        />
+        <T sub size={13} style={{marginTop: 6}}>
+          Enter your SACCO or tap one of the popular picks below.
+        </T>
+      </View>
+
+      <View
         style={{
-          color: t.text,
           backgroundColor: t.card,
+          borderRadius: 18,
+          borderWidth: t.dark ? 1 : 0,
           borderColor: t.border,
-          borderWidth: 1,
-          borderRadius: 14,
-          padding: space.md,
-        }}
-      />
+          paddingHorizontal: 18,
+          marginBottom: 14,
+          shadowColor: '#000',
+          shadowOpacity: 0.04,
+          shadowRadius: 10,
+          shadowOffset: {width: 0, height: 3},
+          elevation: 1,
+        }}>
+        <AppTextInput
+          value={value}
+          onChangeText={onChange}
+          placeholder="e.g. Harambee SACCO"
+          placeholderTextColor={t.sub}
+          autoCapitalize="words"
+          autoCorrect={false}
+          maxLength={80}
+          returnKeyType="done"
+          style={{
+            color: t.text,
+            paddingVertical: 16,
+            fontSize: 15,
+          }}
+        />
+      </View>
+
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+        {POPULAR_SACCOS.map(name => {
+          const active = trimmed.toLowerCase() === name.toLowerCase();
+          return (
+            <Pressable
+              key={name}
+              onPress={() => onChange(name)}
+              accessibilityRole="button"
+              style={{
+                paddingHorizontal: 14,
+                paddingVertical: 9,
+                borderRadius: 99,
+                backgroundColor: active ? t.accent : t.card,
+                borderWidth: t.dark && !active ? 1 : 0,
+                borderColor: t.border,
+              }}>
+              <T
+                bold={active}
+                size={12}
+                style={{color: active ? activeInk : t.text}}>
+                {name}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 function CountSavingsStep({
-  value,
+  state,
   onChange,
 }: {
-  value: CountChoice | null;
+  state: OnboardingState;
   onChange: (value: CountChoice) => void;
 }) {
+  const t = useTheme();
+  const destination =
+    state.savingsMethod === 'bank' && state.bank
+      ? state.bank
+      : state.savingsMethod === 'sacco' && state.saccoName.trim()
+      ? state.saccoName.trim()
+      : state.savingsMethod === 'mshwari'
+      ? 'M-Shwari'
+      : 'savings';
+
   return (
     <View>
-      <StepHeading
-        title="Should savings count as spending?"
-        subtitle="Choose how transfers to savings should appear in your reports."
-      />
-      <ChoiceCard
-        symbol="✓"
-        title="Yes, count it as spending"
-        description="Savings transfers are included in money out."
-        selected={value === 'yes'}
-        onPress={() => onChange('yes')}
-      />
-      <ChoiceCard
-        symbol="↗"
+      <View style={{marginBottom: 10}}>
+        <GoalsHeroVector
+          countAsSpending={state.countChoice === 'yes'}
+          inkOnAccent={inkOn(t.accent)}
+        />
+      </View>
+
+      <View style={{marginBottom: 18}}>
+        <MixedHeadline
+          size={30}
+          center
+          parts={[
+            {text: 'Stay ', bold: false},
+            {text: 'Motivated', bold: true},
+            {text: ' And\nAchieve ', bold: false},
+            {text: 'Goals', bold: true},
+          ]}
+        />
+        <T
+          sub
+          size={13}
+          style={{marginTop: 6, textAlign: 'center', lineHeight: 19}}>
+          Should transfers to {destination} count as spending?
+        </T>
+      </View>
+
+      <OptionPill
         title="No, keep savings separate"
-        description="Savings transfers are excluded from spending."
-        selected={value === 'no'}
+        hint="Recommended"
+        selected={state.countChoice === 'no'}
         onPress={() => onChange('no')}
+      />
+      <OptionPill
+        title="Yes, count as spending"
+        hint="Include in outflow"
+        selected={state.countChoice === 'yes'}
+        onPress={() => onChange('yes')}
       />
     </View>
   );
 }
 
-function ContinueButton({
-  title,
-  disabled,
-  onPress,
-}: {
-  title: string;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{disabled}}
-      style={{
-        minHeight: 54,
-        borderRadius: 18,
-        backgroundColor: disabled ? t.faint : t.accent,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-      <T bold style={{color: disabled ? t.sub : t.card}}>
-        {title}
-      </T>
-    </Pressable>
-  );
-}
-
-function OnboardingContent({
-  step,
-  savingsMethod,
-  onSavingsMethodChange,
-  bank,
-  onBankChange,
-  saccoName,
-  onSaccoNameChange,
-  countChoice,
-  onCountChoiceChange,
-}: {
-  step: Step;
-  savingsMethod: SavingsMethod | null;
-  onSavingsMethodChange: (method: SavingsMethod) => void;
-  bank: KenyanBank | null;
-  onBankChange: (bank: KenyanBank | null) => void;
-  saccoName: string;
-  onSaccoNameChange: (name: string) => void;
-  countChoice: CountChoice | null;
-  onCountChoiceChange: (choice: CountChoice) => void;
-}) {
-  if (step === 'welcome') return <WelcomeStep />;
-  if (step === 'savings') {
-    return (
-      <SavingsStep value={savingsMethod} onChange={onSavingsMethodChange} />
-    );
-  }
-  if (step === 'bank')
-    return <BankStep selected={bank} onSelect={onBankChange} />;
-  if (step === 'sacco') {
-    return <SaccoStep value={saccoName} onChange={onSaccoNameChange} />;
-  }
-  return (
-    <CountSavingsStep value={countChoice} onChange={onCountChoiceChange} />
-  );
-}
+/* -------------------------------------------------------------------------- */
+/*  State & Persistence                                                       */
+/* -------------------------------------------------------------------------- */
 
 interface OnboardingState {
   step: Step;
+  direction: 1 | -1;
   savingsMethod: SavingsMethod | null;
   bank: KenyanBank | null;
   saccoName: string;
   countChoice: CountChoice | null;
-}
-
-interface OnboardingActions {
-  setSavingsMethod: (method: SavingsMethod) => void;
-  setBank: (bank: KenyanBank | null) => void;
-  setSaccoName: (name: string) => void;
-  setCountChoice: (choice: CountChoice) => void;
-  continue: () => void;
-  back: () => void;
-  skip: () => void;
 }
 
 function flowReady(state: OnboardingState): boolean {
   return {
     welcome: true,
+    appearance: true,
     savings: state.savingsMethod !== null,
     bank: state.bank !== null,
     sacco: state.saccoName.trim().length > 0,
@@ -824,49 +1187,43 @@ async function completeSetup(
   }
 }
 
-function navigationActions({
-  steps,
-  stepIndex,
-  canContinue,
-  busy,
-  update,
-  finish,
-}: {
-  steps: Step[];
-  stepIndex: number;
-  canContinue: boolean;
-  busy: boolean;
-  update: (changes: Partial<OnboardingState>) => void;
-  finish: (skipped: boolean) => void;
-}): Pick<OnboardingActions, 'continue' | 'back'> {
-  const continueStep = () => {
-    if (!canContinue || busy) return;
-    const next = steps[stepIndex + 1];
-    if (next) update({step: next});
-    else finish(false);
-  };
-  const goBack = () => {
-    const previous = steps[stepIndex - 1];
-    if (previous) update({step: previous});
-  };
-  return {continue: continueStep, back: goBack};
-}
-
-function useOnboardingFlow(onComplete: () => void) {
+export function OnboardingScreen({onComplete}: {onComplete: () => void}) {
+  const t = useTheme();
   const engine = useEngine();
+  const settings = useSettings();
+  const scrollRef = useRef<ScrollView>(null);
+
   const [state, setState] = useState<OnboardingState>({
     step: 'welcome',
+    direction: 1,
     savingsMethod: null,
     bank: null,
     saccoName: '',
     countChoice: null,
   });
   const [busy, setBusy] = useState(false);
+
+  const themeMode = settings['display.theme'];
+  const palette = settings['display.palette'];
   const steps = stepsFor(state.savingsMethod);
   const stepIndex = steps.indexOf(state.step);
   const canContinue = flowReady(state);
+
   const update = (changes: Partial<OnboardingState>) =>
     setState(current => ({...current, ...changes}));
+
+  const handleSelectTheme = (nextTheme: ThemeMode) => {
+    void saveSetting(engine, 'display.theme', nextTheme).catch(err =>
+      console.error('Unable to update theme:', err),
+    );
+  };
+
+  const handleSelectPalette = (nextPalette: PaletteId) => {
+    void saveSetting(engine, 'display.palette', nextPalette).catch(err =>
+      console.error('Unable to update palette:', err),
+    );
+  };
+
   const finish = (skipped: boolean) => {
     if (busy) return;
     setBusy(true);
@@ -874,116 +1231,181 @@ function useOnboardingFlow(onComplete: () => void) {
       setBusy(false),
     );
   };
-  const navigation = navigationActions({
-    steps,
-    stepIndex,
-    canContinue,
-    busy,
-    update,
-    finish,
-  });
-  const actions: OnboardingActions = {
-    setSavingsMethod: savingsMethod => update({savingsMethod}),
-    setBank: bank => update({bank}),
-    setSaccoName: saccoName => update({saccoName}),
-    setCountChoice: countChoice => update({countChoice}),
-    ...navigation,
-    skip: () => finish(true),
+
+  const goContinue = () => {
+    if (!canContinue || busy) return;
+    const next = steps[stepIndex + 1];
+    if (next) {
+      update({step: next, direction: 1});
+      scrollRef.current?.scrollTo({y: 0, animated: false});
+    } else {
+      finish(false);
+    }
   };
-  return {state, steps, stepIndex, busy, canContinue, actions};
-}
 
-function OnboardingFooter({
-  step,
-  busy,
-  canContinue,
-  onContinue,
-}: {
-  step: Step;
-  busy: boolean;
-  canContinue: boolean;
-  onContinue: () => void;
-}) {
-  const t = useTheme();
+  const goBack = () => {
+    if (busy) return;
+    const previous = steps[stepIndex - 1];
+    if (previous) {
+      update({step: previous, direction: -1});
+      scrollRef.current?.scrollTo({y: 0, animated: false});
+    }
+  };
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stepIndex > 0 && !busy) {
+        goBack();
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  });
+
+  const isWelcome = state.step === 'welcome';
+
   return (
-    <View
-      style={{
-        paddingHorizontal: space.lg,
-        paddingTop: space.md,
-        paddingBottom: space.lg,
-        borderTopWidth: 1,
-        borderTopColor: t.border,
-        backgroundColor: t.bg,
-      }}>
-      <ContinueButton
-        title={step === 'count' ? 'Finish setup' : 'Continue'}
-        disabled={!canContinue || busy}
-        onPress={onContinue}
-      />
-    </View>
-  );
-}
+    <SafeAreaView style={{flex: 1, backgroundColor: t.bg}}>
+      <AmbientBackdrop isAmoled={themeMode === 'amoled'} />
 
-function OnboardingBody({
-  state,
-  actions,
-}: {
-  state: OnboardingState;
-  actions: OnboardingActions;
-}) {
-  return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        padding: space.lg,
-        paddingTop: space.xl,
-        paddingBottom: space.lg,
-      }}
-      keyboardShouldPersistTaps="handled">
-      <OnboardingContent
-        step={state.step}
-        savingsMethod={state.savingsMethod}
-        onSavingsMethodChange={actions.setSavingsMethod}
-        bank={state.bank}
-        onBankChange={actions.setBank}
-        saccoName={state.saccoName}
-        onSaccoNameChange={actions.setSaccoName}
-        countChoice={state.countChoice}
-        onCountChoiceChange={actions.setCountChoice}
-      />
-    </ScrollView>
-  );
-}
+      <KeyboardAvoidingView
+        style={{flex: 1}}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {/* Whisper-clean top bar */}
+        <View
+          style={{
+            height: 44,
+            paddingHorizontal: space.lg,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}>
+          {!isWelcome ? (
+            <Pressable
+              onPress={goBack}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: busy ? 0.4 : 1,
+              }}>
+              <Icon name="back" color={t.text} size={20} />
+            </Pressable>
+          ) : (
+            <View />
+          )}
 
-function OnboardingLayout({
-  flow,
-}: {
-  flow: ReturnType<typeof useOnboardingFlow>;
-}) {
-  const t = useTheme();
-  const {state, steps, stepIndex, busy, canContinue, actions} = flow;
-  return (
-    <View style={{flex: 1, backgroundColor: t.bg}}>
-      <ProgressHeader
-        step={state.step}
-        current={stepIndex + 1}
-        total={steps.length}
-        onBack={actions.back}
-        onSkip={actions.skip}
-        busy={busy}
-      />
-      <OnboardingBody state={state} actions={actions} />
-      <OnboardingFooter
-        step={state.step}
-        busy={busy}
-        canContinue={canContinue}
-        onContinue={actions.continue}
-      />
-    </View>
-  );
-}
+          {!isWelcome ? (
+            <View style={{flexDirection: 'row', gap: 6}}>
+              {steps.map((s, idx) => (
+                <View
+                  key={s}
+                  style={{
+                    width: idx === stepIndex ? 18 : 6,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: idx === stepIndex ? t.accent : t.border,
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
 
-export function OnboardingScreen({onComplete}: {onComplete: () => void}) {
-  const flow = useOnboardingFlow(onComplete);
-  return <OnboardingLayout flow={flow} />;
+          <View style={{width: 38}} />
+        </View>
+
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: space.lg,
+            paddingBottom: space.md,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <StepSlide stepKey={state.step} direction={state.direction}>
+            {isWelcome ? (
+              <WelcomeStep />
+            ) : (
+              <>
+                {state.step === 'appearance' && (
+                  <AppearanceStep
+                    themeMode={themeMode}
+                    palette={palette}
+                    onSelectTheme={handleSelectTheme}
+                    onSelectPalette={handleSelectPalette}
+                  />
+                )}
+                {state.step === 'savings' && (
+                  <SavingsStep
+                    value={state.savingsMethod}
+                    onChange={savingsMethod => update({savingsMethod})}
+                  />
+                )}
+                {state.step === 'bank' && (
+                  <BankStep
+                    selected={state.bank}
+                    onSelect={bank => update({bank})}
+                  />
+                )}
+                {state.step === 'sacco' && (
+                  <SaccoStep
+                    value={state.saccoName}
+                    onChange={saccoName => update({saccoName})}
+                  />
+                )}
+                {state.step === 'count' && (
+                  <CountSavingsStep
+                    state={state}
+                    onChange={countChoice => update({countChoice})}
+                  />
+                )}
+              </>
+            )}
+          </StepSlide>
+        </ScrollView>
+
+        {/* Persistent bottom bar across every step: Skip bottom-left, Ringed Circle CTA bottom-right */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: space.lg,
+            paddingTop: space.sm,
+            paddingBottom: 16,
+          }}>
+          <Pressable
+            onPress={() => finish(true)}
+            disabled={busy}
+            accessibilityRole="button"
+            style={{paddingVertical: 12, paddingRight: 16}}>
+            <T bold size={13}>
+              Skip
+            </T>
+          </Pressable>
+
+          <RingedCircleButton
+            onPress={goContinue}
+            disabled={!canContinue}
+            busy={busy}
+            isFinal={state.step === 'count'}
+            accessibilityLabel={
+              isWelcome
+                ? 'Get started'
+                : state.step === 'count'
+                ? 'Finish setup'
+                : 'Continue'
+            }
+          />
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
 }

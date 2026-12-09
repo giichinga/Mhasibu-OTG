@@ -138,7 +138,12 @@ export function Header(props: {title: string; onBack?: () => void}) {
             justifyContent: 'center',
             marginRight: space.md,
           }}>
-          <Icon name="back" color={t.text} size={22} />
+          <Icon
+            name="back"
+            color={t.icon}
+            detail={t.highlight}
+            size={22}
+          />
         </Pressable>
       ) : null}
       <T size={30} bold>
@@ -166,7 +171,12 @@ export function SearchInput(props: {
           justifyContent: 'center',
           zIndex: 1,
         }}>
-        <Icon name="search" color={t.sub} size={20} />
+        <Icon
+          name="search"
+          color={t.icon}
+          detail={t.highlight}
+          size={20}
+        />
       </View>
       <AppTextInput
         value={props.value}

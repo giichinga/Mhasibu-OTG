@@ -28,7 +28,12 @@ function MenuRow({item, onClose}: {item: Item; onClose: () => void}) {
         paddingVertical: space.md,
         paddingHorizontal: space.lg,
       }}>
-      <Icon name={item.icon} size={20} color={t.sub} />
+      <Icon
+        name={item.icon}
+        size={20}
+        color={t.icon}
+        detail={t.highlight}
+      />
       <View style={{flex: 1, marginLeft: space.md}}>
         <T>{item.label}</T>
       </View>
@@ -61,6 +66,7 @@ export function MoreMenu(props: {
   const t = useTheme();
   const items: Item[] = [
     {icon: 'list', label: 'Activity', run: () => props.go({name: 'activity'})},
+    {icon: 'report', label: 'Stats', run: () => props.go({name: 'stats'})},
     {
       icon: 'tag',
       label: 'Label payees',

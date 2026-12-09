@@ -27,7 +27,15 @@ const SECTION_PRESENTATION: Record<
   data: {icon: 'rules', color: 'earn'},
 };
 
-function SectionIconBadge({icon, color}: {icon: IconName; color: string}) {
+function SectionIconBadge({
+  icon,
+  color,
+  isBrandMode,
+}: {
+  icon: IconName;
+  color: string;
+  isBrandMode: boolean;
+}) {
   const t = useTheme();
   return (
     <View
@@ -40,7 +48,12 @@ function SectionIconBadge({icon, color}: {icon: IconName; color: string}) {
         justifyContent: 'center',
         marginRight: space.md,
       }}>
-      <Icon name={icon} color={t.card} size={17} />
+      <Icon
+        name={icon}
+        color={t.card}
+        detail={isBrandMode ? t.highlight : t.card}
+        size={17}
+      />
     </View>
   );
 }
@@ -50,12 +63,14 @@ function CategoryCard({
   blurb,
   icon,
   color,
+  isBrandMode,
   onPress,
 }: {
   title: string;
   blurb: string;
   icon: IconName;
   color: string;
+  isBrandMode: boolean;
   onPress: () => void;
 }) {
   const t = useTheme();
@@ -63,23 +78,37 @@ function CategoryCard({
     <Pressable onPress={onPress} accessibilityRole="button">
       <Card>
         <View style={{flexDirection: 'row', alignItems: 'center'}}>
-          <SectionIconBadge icon={icon} color={color} />
+          <SectionIconBadge
+            icon={icon}
+            color={color}
+            isBrandMode={isBrandMode}
+          />
           <View style={{flex: 1}}>
             <T bold>{title}</T>
             <T sub size={12}>
               {blurb}
             </T>
           </View>
-          <Icon name="forward" color={t.sub} size={19} />
+          <Icon
+            name="forward"
+            color={isBrandMode ? t.icon : t.sub}
+            detail={isBrandMode ? t.highlight : t.sub}
+            size={19}
+          />
         </View>
       </Card>
     </Pressable>
   );
 }
 
-function SettingsSections({go}: {go: Go}) {
+function SettingsSections({
+  go,
+  isBrandMode,
+}: {
+  go: Go;
+  isBrandMode: boolean;
+}) {
   const engine = useEngine();
-  useSettings();
   const t = useTheme();
   const sections = SECTIONS.map(section => {
     const changed = engine.settings.modifiedCount(section.id);
@@ -94,7 +123,8 @@ function SettingsSections({go}: {go: Go}) {
             : section.blurb
         }
         icon={presentation.icon}
-        color={t[presentation.color]}
+        color={isBrandMode ? t.accent : t[presentation.color]}
+        isBrandMode={isBrandMode}
         onPress={() => go({name: 'section', id: section.id})}
       />
     );
@@ -102,16 +132,23 @@ function SettingsSections({go}: {go: Go}) {
   return <>{sections}</>;
 }
 
-function SettingsCategories({go}: {go: Go}) {
+function SettingsCategories({
+  go,
+  isBrandMode,
+}: {
+  go: Go;
+  isBrandMode: boolean;
+}) {
   const t = useTheme();
   return (
     <>
-      <SettingsSections go={go} />
+      <SettingsSections go={go} isBrandMode={isBrandMode} />
       <CategoryCard
         title="Tools"
         blurb="Export, import and reset settings"
         icon="refresh"
-        color={t.warn}
+        color={isBrandMode ? t.accent : t.warn}
+        isBrandMode={isBrandMode}
         onPress={() => go({name: 'tools'})}
       />
       <CategoryCard
@@ -119,6 +156,7 @@ function SettingsCategories({go}: {go: Go}) {
         blurb="App information, publisher and support"
         icon="info"
         color={t.accent}
+        isBrandMode={isBrandMode}
         onPress={() => go({name: 'about'})}
       />
     </>
@@ -127,6 +165,10 @@ function SettingsCategories({go}: {go: Go}) {
 
 export function SettingsScreen({go, back}: {go: Go; back: () => void}) {
   const [query, setQuery] = useState('');
+  const settings = useSettings();
+  const isBrandMode =
+    settings['display.theme'] === 'safaricom' ||
+    settings['display.theme'] === 'airtel';
   const results = query.trim() ? searchSettings(query) : [];
   return (
     <ScrollView
@@ -147,7 +189,7 @@ export function SettingsScreen({go, back}: {go: Go; back: () => void}) {
           />
         ))
       ) : (
-        <SettingsCategories go={go} />
+        <SettingsCategories go={go} isBrandMode={isBrandMode} />
       )}
     </ScrollView>
   );

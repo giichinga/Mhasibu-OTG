@@ -42,6 +42,25 @@ export function SectionScreen(props: {id: SectionId; back: () => void}) {
           />
         ))}
       </View>
+      {props.id === 'display' ? (
+        <View
+          style={{
+            backgroundColor: t.faint,
+            borderRadius: 15,
+            padding: space.md,
+            marginBottom: space.lg,
+          }}>
+          <T bold size={12} style={{marginBottom: space.xs}}>
+            Trademark notice
+          </T>
+          <T sub size={12} style={{lineHeight: 18}}>
+            &quot;Safaricom&quot; and &quot;Airtel&quot;, together with their
+            respective brand colours, are trademarks of Safaricom PLC and
+            Airtel Networks Kenya Limited. This app is independent and is not
+            affiliated with, endorsed by, or sponsored by either company.
+          </T>
+        </View>
+      ) : null}
       <Button title="Reset this section" ghost danger onPress={reset} />
     </ScrollView>
   );

@@ -15,6 +15,17 @@ export interface Theme {
   good: string;
   expense: string;
   earn: string;
+  /** Comparison-bar colours for money leaving and entering. */
+  moneyOut: string;
+  moneyIn: string;
+  /** Optional uniform chart-bar colour, independent of ring categories. */
+  barColor?: string;
+  /** Stable category colours for ring segments and category labels. */
+  ringColors: readonly string[];
+  /** Main stroke colour of icons. */
+  icon: string;
+  /** Small secondary detail inside icons. */
+  highlight: string;
   shadow: ViewStyle;
 }
 
@@ -23,10 +34,29 @@ type Palette = {
   dark: Theme;
 };
 
-const createTheme = (
-  colors: Omit<Theme, 'dark' | 'shadow'>,
-  dark: boolean,
-): Theme => ({
+type ThemeColors = Omit<
+  Theme,
+  | 'dark'
+  | 'shadow'
+  | 'icon'
+  | 'highlight'
+  | 'moneyOut'
+  | 'moneyIn'
+  | 'ringColors'
+> &
+  Partial<
+    Pick<
+      Theme,
+      'icon' | 'highlight' | 'moneyOut' | 'moneyIn' | 'ringColors'
+    >
+  >;
+
+const createTheme = (colors: ThemeColors, dark: boolean): Theme => ({
+  icon: colors.text,
+  highlight: colors.text,
+  moneyOut: colors.expense,
+  moneyIn: colors.earn,
+  ringColors: [],
   ...colors,
   dark,
   shadow: {},
@@ -46,48 +76,79 @@ const AMOLED: Theme = {
   good: '#7FD1AE',
   expense: '#F5BE1E',
   earn: '#7FA2FF',
+  moneyOut: '#E76F51',
+  moneyIn: '#7FD1AE',
+  ringColors: [],
+  icon: '#FFFFFF',
+  highlight: '#FFFFFF',
   shadow: {},
 };
 
 const BRAND_SHADOW: ViewStyle = {
   shadowColor: '#000000',
-  shadowOffset: {width: 0, height: 3},
-  shadowOpacity: 0.08,
-  shadowRadius: 12,
-  elevation: 3,
+  shadowOffset: {width: 0, height: 2},
+  shadowOpacity: 0.06,
+  shadowRadius: 10,
+  elevation: 2,
 };
 
 const SAFARICOM: Theme = {
   dark: false,
-  bg: '#F1F2F4',
+  bg: '#F0F1F4',
   card: '#FFFFFF',
-  text: '#333333',
-  sub: '#818181',
-  faint: '#EAF7ED',
-  accent: '#30A846',
-  border: '#E4E6E8',
-  warn: '#E6A23C',
-  danger: '#E64D54',
-  good: '#29983E',
+  text: '#303030',
+  sub: '#757575',
+  faint: '#E3E6EA',
+  accent: '#35A839',
+  border: '#E3E6EA',
+  warn: '#EAB846',
+  danger: '#E62634',
+  good: '#35A839',
   expense: '#EAB846',
   earn: '#18B7D0',
+  moneyOut: '#35A839',
+  moneyIn: '#35A839',
+  barColor: '#35A839',
+  ringColors: [
+    '#35A839',
+    '#E62634',
+    '#18B7D0',
+    '#EAB846',
+    '#7ECF82',
+    '#B43A3F',
+  ],
+  icon: '#35A839',
+  highlight: '#E62634',
   shadow: BRAND_SHADOW,
 };
 
 const AIRTEL: Theme = {
   dark: false,
-  bg: '#F4F4F4',
+  bg: '#F5F5F5',
   card: '#FFFFFF',
-  text: '#333333',
-  sub: '#808080',
-  faint: '#FDE8E9',
-  accent: '#E31E24',
-  border: '#E8DEDF',
+  text: '#2B2B2B',
+  sub: '#7A7A7A',
+  faint: '#F6DEDF',
+  accent: '#E01C20',
+  border: '#EBDADA',
   warn: '#E4A33B',
   danger: '#C90E1D',
   good: '#2C9D52',
   expense: '#EAB846',
   earn: '#4B9DD1',
+  moneyOut: '#E01C20',
+  moneyIn: '#E01C20',
+  barColor: '#E01C20',
+  ringColors: [
+    '#E01C20',
+    '#3A3A3A',
+    '#F2787A',
+    '#2C9D52',
+    '#E4A33B',
+    '#A8A8A8',
+  ],
+  icon: '#E01C20',
+  highlight: '#3A3A3A',
   shadow: BRAND_SHADOW,
 };
 

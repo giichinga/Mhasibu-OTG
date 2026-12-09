@@ -242,7 +242,12 @@ function ActionButton(props: {
         },
         t.shadow,
       ]}>
-      <Icon name={props.icon} size={20} color={t.text} />
+      <Icon
+        name={props.icon}
+        size={20}
+        color={t.icon}
+        detail={t.highlight}
+      />
       {props.badge ? (
         <View
           style={{
@@ -288,7 +293,12 @@ function TopBar(props: {
           Report
         </T>
         <View style={{marginLeft: 4}}>
-          <Icon name="chevron" size={16} color={t.text} />
+          <Icon
+            name="chevron"
+            size={16}
+            color={t.icon}
+            detail={t.highlight}
+          />
         </View>
       </Pressable>
       <View style={{flexDirection: 'row'}}>
@@ -373,14 +383,14 @@ function Compare({data}: {data: Dashboard}) {
         label="Money out"
         value={spent}
         max={max}
-        color={t.expense}
+        color={t.moneyOut}
         money={data.money}
       />
       <CompareBar
         label="Money in"
         value={received}
         max={max}
-        color={t.earn}
+        color={t.moneyIn}
         money={data.money}
       />
     </View>
@@ -427,6 +437,7 @@ function LegendRow(props: {
   top: number;
   money: (n: number) => string;
   getCategoryColor: (category: string) => string;
+  barColor?: string;
 }) {
   const t = useTheme();
   const color = props.getCategoryColor(props.slice.category);
@@ -455,7 +466,7 @@ function LegendRow(props: {
             width: `${fill}%`,
             height: 5,
             borderRadius: 3,
-            backgroundColor: color,
+            backgroundColor: props.barColor ?? color,
           }}
         />
       </View>
@@ -479,12 +490,15 @@ function Breakdown(props: {
   const total = tab === 'expense' ? data.summary.spent : data.summary.received;
   const top = Math.max(0.0001, ...slices.map(s => s.share));
   const accent = getThemeAccent(settings['display.theme'], settings['display.palette'], t.dark);
+  const useThemeRingColors =
+    t.ringColors.length > 0 || settings['display.ringFollowsPalette'];
   const getCategoryColor = (category: string) =>
     ringCategoryColor(
       category,
-      settings['display.ringFollowsPalette'],
+      useThemeRingColors,
       accent,
       t.dark,
+      t.ringColors,
     );
   return (
     <>
@@ -504,6 +518,7 @@ function Breakdown(props: {
             top={top}
             money={data.money}
             getCategoryColor={getCategoryColor}
+            barColor={t.barColor}
           />
         ))}
       </View>

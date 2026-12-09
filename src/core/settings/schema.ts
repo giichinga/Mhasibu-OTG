@@ -123,9 +123,9 @@ export const SCHEMA = [
   }),
   bool('display.ringFollowsPalette', {
     section: 'display',
-    label: 'Ring follows palette',
+    label: 'Ring  and bars follows palette',
     description:
-      'Use shades of the selected colour palette for ring categories.',
+      'Use shades of the selected theme for ring categories. Safaricom and Airtel always use their built-in chart colours.',
     default: false,
     keywords: ['ring', 'chart', 'category colours'],
   }),

@@ -55,7 +55,11 @@ export function ringCategoryColor(
   followPalette: boolean,
   accent: string,
   dark: boolean,
+  ringColors: readonly string[] = [],
 ): string {
+  if (followPalette && ringColors.length > 0) {
+    return ringColors[hash(category) % ringColors.length] ?? accent;
+  }
   return followPalette
     ? paletteColorFor(category, accent, dark)
     : colorFor(category);
