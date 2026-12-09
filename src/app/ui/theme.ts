@@ -49,6 +49,48 @@ const AMOLED: Theme = {
   shadow: {},
 };
 
+const BRAND_SHADOW: ViewStyle = {
+  shadowColor: '#000000',
+  shadowOffset: {width: 0, height: 3},
+  shadowOpacity: 0.08,
+  shadowRadius: 12,
+  elevation: 3,
+};
+
+const SAFARICOM: Theme = {
+  dark: false,
+  bg: '#F1F2F4',
+  card: '#FFFFFF',
+  text: '#333333',
+  sub: '#818181',
+  faint: '#EAF7ED',
+  accent: '#30A846',
+  border: '#E4E6E8',
+  warn: '#E6A23C',
+  danger: '#E64D54',
+  good: '#29983E',
+  expense: '#EAB846',
+  earn: '#18B7D0',
+  shadow: BRAND_SHADOW,
+};
+
+const AIRTEL: Theme = {
+  dark: false,
+  bg: '#F4F4F4',
+  card: '#FFFFFF',
+  text: '#333333',
+  sub: '#808080',
+  faint: '#FDE8E9',
+  accent: '#E31E24',
+  border: '#E8DEDF',
+  warn: '#E4A33B',
+  danger: '#C90E1D',
+  good: '#2C9D52',
+  expense: '#EAB846',
+  earn: '#4B9DD1',
+  shadow: BRAND_SHADOW,
+};
+
 export const THEMES = {
   default: {
     light: createTheme(
@@ -339,18 +381,31 @@ function getPalette(name: string): Palette {
   return THEMES[name as keyof typeof THEMES] ?? THEMES.default;
 }
 
-export function getPaletteAccent(name: string, dark: boolean): string {
-  const palette = getPalette(name);
+export function getThemeAccent(
+  mode: string,
+  paletteName: string,
+  dark: boolean,
+): string {
+  if (mode === 'safaricom') return SAFARICOM.accent;
+  if (mode === 'airtel') return AIRTEL.accent;
+  const palette = getPalette(paletteName);
   return dark ? palette.dark.accent : palette.light.accent;
+}
+
+function getFixedModeTheme(mode: string): Theme | null {
+  if (mode === 'amoled') return AMOLED;
+  if (mode === 'safaricom') return SAFARICOM;
+  if (mode === 'airtel') return AIRTEL;
+  return null;
 }
 
 export function useTheme(): Theme {
   const settings = useSettings();
   const choice = settings['display.theme'];
   const system = useColorScheme();
-  if (choice === 'amoled') return AMOLED;
-  const dark =
-    choice === 'dark' || (choice === 'system' && system === 'dark');
+  const fixedModeTheme = getFixedModeTheme(choice);
+  if (fixedModeTheme) return fixedModeTheme;
+  const dark = choice === 'dark' || (choice === 'system' && system === 'dark');
   const selectedPalette = getPalette(settings['display.palette']);
   return dark ? selectedPalette.dark : selectedPalette.light;
 }

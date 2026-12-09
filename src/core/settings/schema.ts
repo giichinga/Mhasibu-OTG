@@ -1,4 +1,10 @@
 import {amounts, bool, choice, list, num, text} from './builders';
+import {KENYAN_BANKS} from './banks';
+
+const SAVINGS_BANK_OPTIONS = [
+  {value: 'not-selected', label: 'Not selected'},
+  ...KENYAN_BANKS.map(bank => ({value: bank, label: bank})),
+] as const;
 
 /**
  * THE place settings live. Add one entry here and it automatically gets:
@@ -65,20 +71,24 @@ export const SCHEMA = [
   choice('display.theme', {
     section: 'display',
     label: 'Colour mode',
-    description: 'Choose light, dark, system or AMOLED black appearance.',
+    description:
+      'Choose light, dark, system, AMOLED black, Safaricom or Airtel appearance.',
     default: 'light',
     options: [
       {value: 'light', label: 'Light'},
       {value: 'dark', label: 'Dark'},
       {value: 'system', label: 'Follow system'},
       {value: 'amoled', label: 'AMOLED black'},
+      {value: 'safaricom', label: 'Safaricom'},
+      {value: 'airtel', label: 'Airtel'},
     ],
     keywords: ['dark mode', 'colour'],
   }),
   choice('display.palette', {
     section: 'display',
     label: 'Colour palette',
-    description: 'Choose app colours. This is ignored in AMOLED black mode.',
+    description:
+      'Choose app colours. This is ignored in AMOLED, Safaricom and Airtel modes.',
     default: 'default',
     options: [
       {value: 'default', label: 'Default'},
@@ -342,6 +352,43 @@ export const SCHEMA = [
     label: 'Hidden starter rules',
     description: 'Built-in rules you switched off.',
     default: [],
+    hidden: true,
+  }),
+  bool('onboarding.completed', {
+    section: 'data',
+    label: 'Onboarding completed',
+    description: 'Whether first-run setup has been completed.',
+    default: false,
+    hidden: true,
+  }),
+  choice('profile.savingsMethod', {
+    section: 'data',
+    label: 'Savings method',
+    description: 'Where the user keeps savings.',
+    default: 'not-specified',
+    options: [
+      {value: 'not-specified', label: 'Not specified'},
+      {value: 'none', label: 'Does not save'},
+      {value: 'sacco', label: 'SACCO'},
+      {value: 'bank', label: 'Bank'},
+      {value: 'mshwari', label: 'M-Shwari'},
+    ],
+    hidden: true,
+  }),
+  choice('profile.savingsBank', {
+    section: 'data',
+    label: 'Savings bank',
+    description: 'The selected savings bank.',
+    default: 'not-selected',
+    options: SAVINGS_BANK_OPTIONS,
+    hidden: true,
+  }),
+  text('profile.saccoName', {
+    section: 'data',
+    label: 'SACCO name',
+    description: 'The selected SACCO name.',
+    default: 'Not provided',
+    maxLength: 80,
     hidden: true,
   }),
 ];

@@ -17,6 +17,7 @@ import { SectionScreen } from './screens/SectionScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { ToolsScreen } from './screens/ToolsScreen';
 import { UnparsedScreen } from './screens/UnparsedScreen';
+import { OnboardingScreen } from './onboarding/OnboardingScreen';
 import { useTheme } from './ui/theme';
 
 async function boot(): Promise<FinanceEngine> {
@@ -56,7 +57,7 @@ const SCREENS: { [K in Route['name']]: (p: ScreenProps) => React.ReactElement } 
 
 export function Shell() {
   const t = useTheme();
-  useSettings();
+  const settings = useSettings();
   const [stack, setStack] = useState<Route[]>([{ name: 'home' }]);
   const route = stack[stack.length - 1] as Route;
   const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
@@ -71,7 +72,13 @@ export function Shell() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
       <StatusBar barStyle={t.dark ? 'light-content' : 'dark-content'} backgroundColor={t.bg} />
-      <View style={{ flex: 1 }}>{SCREENS[route.name]({ route, go, back })}</View>
+      <View style={{ flex: 1 }}>
+        {settings['onboarding.completed'] ? (
+          SCREENS[route.name]({ route, go, back })
+        ) : (
+          <OnboardingScreen onComplete={() => setStack([{name: 'home'}])} />
+        )}
+      </View>
     </SafeAreaView>
   );
 }

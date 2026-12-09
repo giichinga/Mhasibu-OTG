@@ -27,7 +27,7 @@ import {Icon, type IconName} from '../ui/icons';
 import {AppTextInput, Button, Card, Chip, T} from '../ui/kit';
 import {MoreMenu} from '../ui/MoreMenu';
 import {Ring} from '../ui/Ring';
-import {getPaletteAccent, space, useTheme} from '../ui/theme';
+import {getThemeAccent, space, useTheme} from '../ui/theme';
 import {TransactionRow} from '../ui/TransactionRow';
 
 type Tab = 'expense' | 'earn';
@@ -478,7 +478,7 @@ function Breakdown(props: {
     tab === 'expense' ? data.summary.ring : data.summary.incomeRing;
   const total = tab === 'expense' ? data.summary.spent : data.summary.received;
   const top = Math.max(0.0001, ...slices.map(s => s.share));
-  const accent = getPaletteAccent(settings['display.palette'], t.dark);
+  const accent = getThemeAccent(settings['display.theme'], settings['display.palette'], t.dark);
   const getCategoryColor = (category: string) =>
     ringCategoryColor(
       category,

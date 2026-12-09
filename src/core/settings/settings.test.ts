@@ -21,6 +21,19 @@ describe('schema sanity', () => {
       expect(await store.setRaw(def.key, def.default)).toMatchObject({ ok: true });
     }
   });
+
+  it.each(['safaricom', 'airtel'])('accepts %s as a colour mode', async (mode) => {
+    const { store } = await fresh();
+    expect(await store.setRaw('display.theme', mode)).toMatchObject({ ok: true });
+    expect(store.get('display.theme')).toBe(mode);
+    expect(await store.setRaw('display.palette', mode)).toMatchObject({ ok: false });
+  });
+
+  it('only accepts listed banks for the onboarding bank choice', async () => {
+    const { store } = await fresh();
+    expect(await store.setRaw('profile.savingsBank', 'Equity Bank Kenya')).toMatchObject({ ok: true });
+    expect(await store.setRaw('profile.savingsBank', 'My custom bank')).toMatchObject({ ok: false });
+  });
 });
 
 describe('SettingsStore', () => {
@@ -149,7 +162,7 @@ describe('searchSettings', () => {
 
   it('hides internal settings but returns all visible ones for an empty query', () => {
     expect(names('')).not.toContain('data.hiddenSeedRules');
-    expect(names('').length).toBe(SCHEMA.length - 1);
+    expect(names('').length).toBe(SCHEMA.filter(def => !def.hidden).length);
   });
 
   it('groups by section', () => {
