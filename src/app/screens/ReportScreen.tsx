@@ -21,6 +21,7 @@ import {
 import type {Dashboard} from '../../core/engine';
 import type {SyncReport} from '../../core/import/sync';
 import type {Transaction} from '../../core/ledger/types';
+import {SPEND_KINDS} from '../../core/ledger/ledger';
 import {useEngine, useEngineVersion, useSettings} from '../engineContext';
 import type {Go} from '../nav';
 import {Icon, type IconName} from '../ui/icons';
@@ -653,6 +654,7 @@ export function ReportScreen({go}: {go: Go}) {
   const [menu, setMenu] = useState<'period' | 'more' | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [note, setNote] = useState('');
+  const [activeSlice, setActiveSlice] = useState<Slice | null>(null);
   const [categorySelection, setCategorySelection] = useState<{
     slice: Slice;
     transactions: Transaction[];
@@ -668,6 +670,7 @@ export function ReportScreen({go}: {go: Go}) {
   );
   const selectCategory = (slice: Slice) => {
     const flow = tab === 'earn' ? 'in' : 'out';
+    setActiveSlice(slice);
     setCategorySelection({
       slice,
       flow,
@@ -680,6 +683,29 @@ export function ReportScreen({go}: {go: Go}) {
       fees: flow === 'out' && slice.category === FEES,
     });
   };
+  const transactions = useMemo(() => {
+    const flow = tab === 'earn' ? 'in' : 'out';
+    if (activeSlice) {
+      return transactionsForSlice(
+        engine.transactions(),
+        data.summary.range,
+        activeSlice,
+        flow,
+      ).sort((a, b) => b.occurredAt - a.occurredAt);
+    }
+    return engine
+      .transactions()
+      .filter(tx =>
+        tx.occurredAt >= data.summary.range.from &&
+        tx.occurredAt < data.summary.range.to &&
+        !tx.kind.startsWith('fuliza') &&
+        (flow === 'in'
+          ? tx.kind === 'received'
+          : SPEND_KINDS.has(tx.kind)),
+      )
+      .sort((a, b) => b.occurredAt - a.occurredAt)
+      .slice(0, settings['display.recentCount']);
+  }, [engine, version, tab, activeSlice, data.summary.range, settings]);
   const refresh = async () => {
     setSyncing(true);
     try {
@@ -700,7 +726,7 @@ export function ReportScreen({go}: {go: Go}) {
         go={go}
         waiting={engine.suggestions().length}
       />
-      <T size={30} bold style={{marginTop: space.md}}>
+      <T size={24} bold style={{marginTop: space.md}}>
         {data.summary.range.label}
       </T>
       {note ? (
@@ -709,15 +735,25 @@ export function ReportScreen({go}: {go: Go}) {
         </T>
       ) : null}
       <Compare data={data} />
-      <Tabs value={tab} onChange={setTab} />
+      <Tabs
+        value={tab}
+        onChange={nextTab => {
+          setTab(nextTab);
+          setActiveSlice(null);
+        }}
+      />
       <Breakdown data={data} tab={tab} onSlicePress={selectCategory} />
       <View style={{height: space.xl}} />
 
       <T bold size={18} style={{marginVertical: space.sm}}>
-        Recent
+        Transactions
       </T>
       <Card>
-        {data.recent.map(tx => (
+        {transactions.length === 0 ? (
+          <T sub size={13} style={{paddingVertical: space.sm}}>
+            No transactions for this selection and period.
+          </T>
+        ) : transactions.map(tx => (
           <TransactionRow key={tx.id} tx={tx} money={data.money} showFlow />
         ))}
       </Card>

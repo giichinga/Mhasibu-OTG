@@ -130,9 +130,9 @@ export function Header(props: {title: string; onBack?: () => void}) {
           accessibilityLabel="Back"
           onPress={props.onBack}
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
+            width: 48,
+            height: 48,
+            borderRadius: 24,
             backgroundColor: t.faint,
             alignItems: 'center',
             justifyContent: 'center',
@@ -142,11 +142,11 @@ export function Header(props: {title: string; onBack?: () => void}) {
             name="back"
             color={t.icon}
             detail={t.highlight}
-            size={22}
+            size={24}
           />
         </Pressable>
       ) : null}
-      <T size={30} bold>
+      <T size={24} bold>
         {props.title}
       </T>
     </View>

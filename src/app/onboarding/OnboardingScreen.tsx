@@ -468,7 +468,11 @@ function AppearanceStep({
     themeMode === 'airtel';
   const isCarrierBrand = themeMode === 'safaricom' || themeMode === 'airtel';
   const activePaletteMeta =
-    THEME_OPTIONS.find(opt => opt.id === palette) ?? THEME_OPTIONS[0];
+    THEME_OPTIONS.find(opt => opt.id === palette) ?? {
+      id: 'default',
+      label: 'Default',
+      description: 'Classic blue',
+    };
 
   return (
     <View>

@@ -68,12 +68,7 @@ const SHAPES: Record<IconName, (c: string, d: string) => React.ReactNode> = {
       />
     </>
   ),
-  back: c => (
-    <>
-      {/* <Path d="M19 12H5" stroke={c} {...STROKE} /> */}
-      <Path d="M12 19l-7-7 7-7" stroke={c} {...STROKE} />
-    </>
-  ),
+  back: c => <Path d="M19 12H5m7 7-7-7 7-7" stroke={c} {...STROKE} />,
   search: c => (
     <>
       <Circle cx={10.5} cy={10.5} r={6.5} stroke={c} {...STROKE} />

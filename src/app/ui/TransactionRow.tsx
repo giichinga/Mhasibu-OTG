@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, View} from 'react-native';
 import {colorFor} from '../../core/dashboard/colors';
 import type {Transaction} from '../../core/ledger/types';
+import {useSettings} from '../engineContext';
 import {Dot, T} from './kit';
 import {space} from './theme';
 
@@ -46,6 +47,13 @@ export function TransactionRow(props: {
   amountDirection?: 'in' | 'out';
 }) {
   const {tx} = props;
+  const settings = useSettings();
+  const carrierDotColor =
+    settings['display.theme'] === 'safaricom'
+      ? '#35A839'
+      : settings['display.theme'] === 'airtel'
+      ? '#E01C20'
+      : undefined;
   return (
     <Pressable
       onPress={props.onPress}
@@ -54,7 +62,7 @@ export function TransactionRow(props: {
         alignItems: 'center',
         paddingVertical: space.sm,
       }}>
-      <Dot color={colorFor(tx.category)} />
+      <Dot color={carrierDotColor ?? colorFor(tx.category)} />
       <View style={{flex: 1}}>
         <T>{tx.party ?? 'Unknown'}</T>
         <T sub size={12}>
